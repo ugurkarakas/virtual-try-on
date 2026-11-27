@@ -392,3 +392,27 @@ body.editing .stage-area { touch-action: none; user-select: none; -webkit-user-s
 @media (min-width: 900px) {
   .adjust { border-top: 1px solid var(--line); border-bottom: 0; }
 }
+
+/* Düzenleme modu: kıyafete dokununca hareket ettirilebilir, Tamam ile sabitlenir */
+.stage-done, .stage-hint { display: none; }
+body.editing .stage-done {
+  display: inline-flex; align-items: center; gap: 6px;
+  position: absolute; z-index: 6; right: 8px; top: 8px;
+  padding: 9px 15px; min-height: 42px; border-radius: 999px; border: 0; cursor: pointer;
+  font: 600 15px/1 "Inter", system-ui, sans-serif; color: #fff;
+  background: linear-gradient(135deg, #2a201c, #4a3530);
+  box-shadow: 0 6px 18px rgba(31, 26, 23, .35);
+  animation: pop .18s ease-out;
+}
+body.editing .stage-hint {
+  display: block; position: absolute; z-index: 6; left: 50%; bottom: 8px; transform: translateX(-50%);
+  max-width: 92%; text-align: center; pointer-events: none;
+  font-size: 11.5px; line-height: 1.3; font-weight: 500; color: #fff; padding: 6px 12px; border-radius: 999px;
+  background: rgba(31, 26, 23, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.layer { cursor: pointer; }
+body.editing .layer.selected { cursor: grab; }
+.layer.selected {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px rgba(180, 83, 42, .9)) drop-shadow(0 0 10px rgba(180, 83, 42, .45));
+}

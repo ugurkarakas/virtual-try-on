@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127142551";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127142551";
-import { DEMO_ITEMS } from "./demo.js?v=20261127142551";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127142551";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127142551";
-import { saveState, loadState } from "./storage.js?v=20261127142551";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127142753";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127142753";
+import { DEMO_ITEMS } from "./demo.js?v=20261127142753";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127142753";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127142753";
+import { saveState, loadState } from "./storage.js?v=20261127142753";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -742,7 +742,14 @@ function bindAdjust() {
     $("#adj-more").setAttribute("aria-expanded", !fine.hidden);
     $("#adj-more").textContent = fine.hidden ? "İnce ayar" : "Gizle";
   };
-  $("#adj-done").onclick = () => select(null);
+  const lock = () => {
+    if (!state.selected) return;
+    select(null);
+    persist();
+    toast("Kıyafet sabitlendi.", 1600);
+  };
+  $("#adj-done").onclick = lock;
+  $("#stage-done").onclick = lock;
   $("#c-reset").onclick = () => {
     const item = itemById(state.worn[state.selected]);
     if (!item) return;
@@ -805,6 +812,12 @@ function bindStage() {
     const layer = e.target.closest(".layer");
     // Seçili parça yokken kutunun dışındaki dokunuşlar sayfayı kaydırabilsin
     if (!layer && !state.selected && !stage.contains(e.target)) return;
+    // Sabit (seçili olmayan) kıyafete ilk dokunuş sadece düzenleme modunu açar; taşımaz
+    if (pointers.size === 0 && layer && state.selected !== layer.dataset.cat) {
+      select(layer.dataset.cat);
+      e.preventDefault();
+      return;
+    }
     if (pointers.size === 0) {
       if (layer) select(layer.dataset.cat);
       else if (state.selected) {
