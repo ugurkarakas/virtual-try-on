@@ -1,10 +1,10 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127145018";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127145018";
-import { DEMO_ITEMS } from "./demo.js?v=20261127145018";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127145018";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127145018";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127145018";
-import { saveState, loadState } from "./storage.js?v=20261127145018";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127145200";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127145200";
+import { DEMO_ITEMS } from "./demo.js?v=20261127145200";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127145200";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127145200";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127145200";
+import { saveState, loadState } from "./storage.js?v=20261127145200";
 
 const VB_W = 400;
 const VB_H = 900;
