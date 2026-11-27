@@ -61,35 +61,25 @@ const fringe = (x0, x1, y, color) =>
   }).join("");
 
 /** Önden görünüm */
-function frontSVG(color, pattern) {
+function frontSVG(color, pattern, part = "all") {
   const d = defs(color, pattern);
+  // Boynun arkasından dolanan halka (ayrı parça: çizim mankende boynun ARKASINA çizilir)
+  const loopPath = "M10 41 C24 20 54 11 80 11 C106 11 136 20 150 41 L142 49 C124 32 104 24 80 24 C56 24 36 32 18 49 Z";
+  const loop = `<path d="${loopPath}" fill="${d.fill}"/><path d="${loopPath}" fill="#000" opacity=".3"/>
+  <path d="M16 37 C32 20 58 14 80 14 C102 14 128 20 144 37" fill="none" stroke="${d.light}" stroke-opacity=".3" stroke-width="1.6"/>
+  <path d="M20 46 C38 32 60 27 80 27 C100 27 122 32 140 46" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2"/>`;
   const piece = (path, extra = "") => `<path d="${path}" fill="${d.fill}"/><path d="${path}" fill="url(#sh)" ${extra}/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 260" width="480" height="780">
   ${d.defs}
-  <!-- boynun arkasından dolanan kısım: boyun hizası açık, boyun önde kalır -->
-  <defs>
-    <linearGradient id="ng" x1="0" x2="160" y1="0" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff"/><stop offset="${(60 / 160).toFixed(3)}" stop-color="#fff"/>
-      <stop offset="${(67 / 160).toFixed(3)}" stop-color="#000"/><stop offset="${(93 / 160).toFixed(3)}" stop-color="#000"/>
-      <stop offset="${(100 / 160).toFixed(3)}" stop-color="#fff"/><stop offset="1" stop-color="#fff"/>
-    </linearGradient>
-    <mask id="neckgap" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="80">
-      <rect width="160" height="80" fill="url(#ng)"/>
-    </mask>
-  </defs>
-  <g mask="url(#neckgap)">
-    <path d="M12 44 C26 22 56 14 80 14 C104 14 134 22 148 44 L140 52 C122 34 102 27 80 27 C58 27 38 34 20 52 Z" fill="${d.fill}"/>
-    <path d="M12 44 C26 22 56 14 80 14 C104 14 134 22 148 44 L140 52 C122 34 102 27 80 27 C58 27 38 34 20 52 Z" fill="#000" opacity=".32"/>
-    <path d="M18 40 C34 24 58 18 80 18" fill="none" stroke="${d.light}" stroke-opacity=".35" stroke-width="1.6"/>
-  </g>
-
-  <!-- arkadaki uç (kısa) -->
+${part !== "body" ? loop : ""}
+  ${part !== "loop" ? `  <!-- arkadaki uç (kısa) -->
   ${piece("M72 100 C78 140 86 176 92 210 L118 202 C108 168 96 132 86 98 Z")}
   <path d="M72 100 C78 140 86 176 92 210 L118 202 C108 168 96 132 86 98 Z" fill="#000" opacity=".18"/>
   ${fringe(93, 117, 205, d.dark)}
   <!-- boyna dolanan bant -->
-  ${piece("M6 44 C20 34 42 40 80 62 C118 40 140 34 154 44 C152 62 142 74 128 80 C110 90 96 96 80 98 C64 96 50 90 32 80 C18 74 8 62 6 44 Z")}
-  <path d="M6 44 C20 34 42 40 80 62 C118 40 140 34 154 44" fill="none" stroke="${d.light}" stroke-opacity=".5" stroke-width="2"/>
+  ${piece("M6 44 C22 34 50 32 80 37 C110 32 138 34 154 44 C152 62 142 74 128 80 C110 90 96 96 80 98 C64 96 50 90 32 80 C18 74 8 62 6 44 Z")}
+  <path d="M10 42 C26 34 50 33 80 38 C110 33 134 34 150 42" fill="none" stroke="${d.light}" stroke-opacity=".22" stroke-width="1.6"/>
+  <path d="M50 40 C62 44 72 50 80 56 C88 50 98 44 110 40" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="2.2" stroke-linecap="round"/>
   <g fill="none" stroke="#000" stroke-opacity=".16" stroke-width="2.4" stroke-linecap="round">
     <path d="M22 58 C40 70 60 78 78 82"/><path d="M138 58 C120 70 100 78 82 82"/>
     <path d="M30 72 C48 82 64 88 80 90"/><path d="M130 72 C112 82 96 88 80 90"/>
@@ -103,7 +93,7 @@ function frontSVG(color, pattern) {
   <ellipse cx="68" cy="94" rx="19" ry="15" fill="url(#sh)"/>
   <ellipse cx="68" cy="94" rx="19" ry="15" fill="url(#sv)"/>
   <path d="M52 90 C60 84 76 84 84 92 M54 100 C62 104 74 104 82 98" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"/>
-  <path d="M58 86 C64 82 72 82 78 86" fill="none" stroke="${d.light}" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  <path d="M58 86 C64 82 72 82 78 86" fill="none" stroke="${d.light}" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>` : ""}
 </svg>`;
 }
 
@@ -127,5 +117,10 @@ export function scarfImages(color = SCARF_COLORS.red.hex, pattern = "plain") {
   return {
     front: { src: url(frontSVG(color, pattern)), w: 160, h: 260, orig: null },
     back: { src: url(backSVG(color, pattern)), w: 160, h: 90, orig: null },
+    // Çizim mankende: gövde parçası kıyafet katmanında, halka boynun arkasında
+    parts: {
+      body: { src: url(frontSVG(color, pattern, "body")), w: 160, h: 260 },
+      loop: { src: url(frontSVG(color, pattern, "loop")), w: 160, h: 260 },
+    },
   };
 }

@@ -1,10 +1,10 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127144010";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127144010";
-import { DEMO_ITEMS } from "./demo.js?v=20261127144010";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127144010";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127144010";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127144010";
-import { saveState, loadState } from "./storage.js?v=20261127144010";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127144349";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127144349";
+import { DEMO_ITEMS } from "./demo.js?v=20261127144349";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127144349";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127144349";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127144349";
+import { saveState, loadState } from "./storage.js?v=20261127144349";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -66,7 +66,12 @@ function persist(now = false) {
 }
 
 const itemById = (id) => state.items.find((i) => i.id === id);
-const imgFor = (item, view) => (view === "back" && item.back ? item.back : item.front);
+const imgFor = (item, view) => {
+  if (view === "back" && item.back) return item.back;
+  // Çizim mankende hazır atkının halkası boynun arkasına ayrı çizilir; katmanda sadece ön gövde
+  if (item.builtin === "scarf" && item.scarfParts && view !== "back" && mannequinKey() === SVG_ID) return item.scarfParts.body;
+  return item.front;
+};
 
 const SVG_ID = "svg";
 const CFG_ID = "cfg";
@@ -135,6 +140,7 @@ function renderMannequin() {
     img.removeAttribute("src");
     svg.style.display = "";
     svg.innerHTML = mannequinSVG(state.view, state.skin, state.hair);
+    updateScarfUnder();
   }
   const stage = $("#stage");
   stage.style.backgroundColor = state.bg;
@@ -224,6 +230,16 @@ function renderLayers() {
     root.appendChild(el);
     layerEls[cat] = el;
   }
+  const loopMk = scarfOverlayMarkup();
+  if (loopMk) {
+    const l = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    l.setAttribute("viewBox", `0 0 ${VB_W} ${VB_H}`);
+    l.setAttribute("class", "hair-layer scarf-loop-layer");
+    l.setAttribute("aria-hidden", "true");
+    l.style.zIndex = SCARF_LOOP_Z;
+    l.innerHTML = loopMk;
+    root.appendChild(l);
+  }
   const hair = hairOverlay();
   if (hair) {
     const h = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -236,12 +252,14 @@ function renderLayers() {
   }
   $("#stage-empty").hidden = any;
   renderCensor();
+  updateScarfUnder();
 }
 
 function updateLayer(cat) {
   const el = layerEls[cat];
   const item = itemById(state.worn[cat]);
   if (el && item) layerStyle(el, item);
+  if (cat === "scarf") updateScarfUnder();
 }
 
 /* ---------------- sekmeler & dolap ---------------- */
@@ -660,13 +678,39 @@ async function reprocessSelected() {
 }
 
 /* ---------------- hazır bağlamalı atkı ---------------- */
+function scarfUnderMarkup(view = state.view) {
+  if (view === "back" || mannequinKey() !== SVG_ID) return "";
+  const item = itemById(state.worn.scarf);
+  if (!item?.scarfParts) return "";
+  const t = tfFor(item, view);
+  return `<g transform="translate(${t.x} ${t.y}) rotate(${t.rot}) scale(${t.scale * t.sx * t.flip} ${t.scale * t.sy})" opacity="${t.op}">
+    <image href="${item.scarfParts.loop.src}" x="${-t.bw / 2}" y="${-t.bh / 2}" width="${t.bw}" height="${t.bh}" preserveAspectRatio="none"/></g>`;
+}
+// Atkı halkası + üstüne çizilen boyun: tişört (30) < halka/boyun (31) < atkı önü (32) < saç (33)
+const SCARF_LOOP_Z = 31;
+function scarfOverlayMarkup(view = state.view) {
+  const loop = scarfUnderMarkup(view);
+  return loop ? loop + neckOverlaySVG(state.skin) : "";
+}
+function updateScarfUnder() {
+  const g = document.querySelector("#layers .scarf-loop-layer");
+  if (g) g.innerHTML = scarfOverlayMarkup();
+}
+
 function ensureBuiltinScarf() {
-  if (state.items.some((i) => i.builtin === "scarf")) return;
+  const old = state.items.find((i) => i.builtin === "scarf");
+  if (old) {
+    if (!old.scarfParts) { // eski kayıt: parçaları üret
+      const img = scarfImages(old.scarf.color, old.scarf.pattern);
+      Object.assign(old, { front: img.front, back: img.back, scarfParts: img.parts });
+    }
+    return;
+  }
   const color = SCARF_COLORS.red.hex, pattern = "plain";
   const img = scarfImages(color, pattern);
   state.items.unshift({
     id: uid(), cat: "scarf", name: "Bağlamalı atkı", builtin: "scarf",
-    scarf: { color, pattern }, front: img.front, back: img.back, tf: {},
+    scarf: { color, pattern }, front: img.front, back: img.back, scarfParts: img.parts, tf: {},
   });
 }
 
@@ -675,6 +719,7 @@ function setScarfStyle(item, patch) {
   const img = scarfImages(item.scarf.color, item.scarf.pattern);
   item.front = img.front;
   item.back = img.back;
+  item.scarfParts = img.parts;
   renderLayers();
   renderGrid();
   renderAdjust();
@@ -1191,7 +1236,17 @@ async function renderCanvas() {
     ctx.drawImage(await loadImage(url), 0, 0, VB_W, VB_H);
     URL.revokeObjectURL(url);
   };
+  const loopSvg = scarfOverlayMarkup();
+  let loopDrawn = !loopSvg;
+  const drawLoop = async () => {
+    loopDrawn = true;
+    const str = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${loopSvg}</svg>`;
+    const url = URL.createObjectURL(new Blob([str], { type: "image/svg+xml" }));
+    ctx.drawImage(await loadImage(url), 0, 0, VB_W, VB_H);
+    URL.revokeObjectURL(url);
+  };
   for (const cat of cats) {
+    if (!loopDrawn && zFor(cat) > SCARF_LOOP_Z) await drawLoop();
     if (!hairDrawn && zFor(cat) > HAIR_Z) await drawHair();
     const item = itemById(state.worn[cat]);
     if (!item) continue;
@@ -1205,6 +1260,7 @@ async function renderCanvas() {
     ctx.drawImage(img, -t.bw / 2, -t.bh / 2, t.bw, t.bh);
     ctx.restore();
   }
+  if (!loopDrawn) await drawLoop();
   if (!hairDrawn) await drawHair();
 
   return c;
