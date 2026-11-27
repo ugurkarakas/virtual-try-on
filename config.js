@@ -8,6 +8,17 @@ export const MANNEQUIN = {
   front: "https://file-penti.mncdn.com/pentiimages/createcombine/bikini/on_manken.png",
   back: "https://file-penti.mncdn.com/pentiimages/createcombine/bikini/back/arka_manken.png",
   fit: "cover",
+  // Kıyafet giyilmeyen hassas bölgeler bulanıklaştırılır; ilgili parça giyilince bulanıklık kalkar.
+  // Koordinatlar 400x900 sahneye göre, coveredBy: hangi kategori giyilince kalkacağı.
+  censor: {
+    front: [
+      { x0: 55,  y0: 240, x1: 350, y1: 375, coveredBy: "top" },
+      { x0: 135, y0: 595, x1: 280, y1: 735, coveredBy: "bottom" },
+    ],
+    back: [
+      { x0: 50,  y0: 610, x1: 355, y1: 900, coveredBy: "bottom" },
+    ],
+  },
   zones: {
     hat:    { x0: 110, y0: -120, x1: 290, y1: 20,   anchor: "bottom" },
     top:    { x0: 0,   y0: 128,  x1: 400, y1: 700,  anchor: "top" },

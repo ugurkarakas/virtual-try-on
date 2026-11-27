@@ -130,6 +130,37 @@ function renderMannequin() {
   document.body.classList.toggle("has-backdrop", !!bd);
 }
 
+/* ---------------- hassas bölge bulanıklığı ---------------- */
+function censorRegions(view = state.view) {
+  if (!usingConfigMannequin() || !MANNEQUIN.censor) return [];
+  return (MANNEQUIN.censor[view] || []).filter((r) => !state.worn[r.coveredBy]);
+}
+
+function censorHTML(regions) {
+  return regions.map((r) => `<span class="censor" style="left:${(r.x0 / VB_W) * 100}%;top:${(r.y0 / VB_H) * 100}%;width:${((r.x1 - r.x0) / VB_W) * 100}%;height:${((r.y1 - r.y0) / VB_H) * 100}%"></span>`).join("");
+}
+
+function renderCensor() {
+  $("#censor-layer").innerHTML = censorHTML(censorRegions());
+}
+
+/** Dışa aktarmada bulanık bölgeleri canvas'a çizer (mankenin bulanık kopyasını elips içine kırpar). */
+function drawCensor(ctx, img, dx, dy, dw, dh) {
+  const regions = censorRegions();
+  if (!regions.length) return;
+  for (const r of regions) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, (r.x1 - r.x0) / 2, (r.y1 - r.y0) / 2, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.filter = "blur(10px)";
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.filter = "blur(10px)";
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+  }
+}
+
 /* ---------------- katmanlar ---------------- */
 const layerEls = {};
 
@@ -166,6 +197,7 @@ function renderLayers() {
     layerEls[cat] = el;
   }
   $("#stage-empty").hidden = any;
+  renderCensor();
 }
 
 function updateLayer(cat) {
@@ -359,6 +391,7 @@ function renderMannequins(grid) {
     const on = state.activeMannequin === null;
     cfg.className = "tile mq" + (on ? " active" : "");
     cfg.innerHTML = `<img src="${MANNEQUIN.front}" alt="" crossorigin="anonymous" style="object-fit:${MANNEQUIN.fit || "contain"}" />
+      <span class="censor-layer">${censorHTML((MANNEQUIN.censor?.front) || [])}</span>
       ${on ? '<span class="badge">Seçili</span>' : ""}
       <span class="meta"><b>${escapeHtml(MANNEQUIN.name || "Varsayılan")}</b>Varsayılan manken</span>`;
     cfg.onclick = () => { state.activeMannequin = null; renderAll(); persist(); };
@@ -881,6 +914,7 @@ async function renderCanvas() {
     const s = fn(VB_W / m.naturalWidth, VB_H / m.naturalHeight);
     const w = m.naturalWidth * s, h = m.naturalHeight * s;
     ctx.drawImage(m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
+    drawCensor(ctx, m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
   } else if (!custom) {
     const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${mannequinSVG(state.view, state.skin)}</svg>`;
     const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
