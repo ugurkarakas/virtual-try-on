@@ -39,6 +39,16 @@ python3 -m http.server 8080
 Repo → **Settings → Pages → Build and deployment → Source: Deploy from a branch → `main` / `(root)`**.
 Birkaç dakika sonra `https://<kullanıcı>.github.io/virtual-try-on/` adresinde yayında olur.
 
+## Güncelleme yayınlarken
+
+GitHub Pages JS/CSS dosyalarını ~10 dakika önbellekte tutar. Eski dosyaların yüklenmemesi için her push'tan önce:
+
+```bash
+./scripts/bump-version.sh
+```
+
+Bu, tüm dosya bağlantılarına yeni bir `?v=` sürümü yazar.
+
 ## Kendi mankenini kullanmak
 
 `config.js` içinde `MANNEQUIN.front` / `MANNEQUIN.back` alanlarına kullanım hakkına sahip olduğun bir görselin yolunu yaz (4:9 oran önerilir).
