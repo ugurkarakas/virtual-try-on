@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127142918";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127142918";
-import { DEMO_ITEMS } from "./demo.js?v=20261127142918";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127142918";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127142918";
-import { saveState, loadState } from "./storage.js?v=20261127142918";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127143149";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127143149";
+import { DEMO_ITEMS } from "./demo.js?v=20261127143149";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127143149";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127143149";
+import { saveState, loadState } from "./storage.js?v=20261127143149";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -549,6 +549,8 @@ function toggleWear(item) {
       select(item.cat);
     }
   } else {
+    // Yeni giyilen kıyafet her zaman standart konumdan başlar (eski kaydırmalar unutulur)
+    item.tf = {};
     state.worn[item.cat] = item.id;
     state.selected = item.cat;
   }
