@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127141918";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127141918";
-import { DEMO_ITEMS } from "./demo.js?v=20261127141918";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127141918";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127141918";
-import { saveState, loadState } from "./storage.js?v=20261127141918";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127142156";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127142156";
+import { DEMO_ITEMS } from "./demo.js?v=20261127142156";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127142156";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127142156";
+import { saveState, loadState } from "./storage.js?v=20261127142156";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -676,6 +676,7 @@ async function setShoeLayout(item, layout) {
 /* ---------------- seçim & ayar paneli ---------------- */
 function select(cat) {
   state.selected = cat && state.worn[cat] ? cat : null;
+  document.body.classList.toggle("editing", !!state.selected);
   for (const [c, el] of Object.entries(layerEls)) el.classList.toggle("selected", c === state.selected);
   renderAdjust();
 }
@@ -683,6 +684,7 @@ function select(cat) {
 function renderAdjust() {
   const panel = $("#adjust");
   const item = state.selected && itemById(state.worn[state.selected]);
+  document.body.classList.toggle("editing", !!item);
   if (!item) { panel.hidden = true; return; }
   panel.hidden = false;
   $("#adj-title").textContent = `${CATS[item.cat].label} · ${state.view === "back" ? "arka" : "ön"}`;
@@ -772,6 +774,9 @@ function bindAdjust() {
 /* ---------------- sahne etkileşimi (sürükle, pinch, tekerlek) ---------------- */
 function bindStage() {
   const stage = $("#stage");
+  // Hareketler sadece manken kutusunda değil, çevresindeki tüm sahne alanında algılanır;
+  // böylece parmak kutunun dışından başlasa/çıksa da büyütme ve sürükleme devam eder.
+  const area = document.querySelector(".stage-area");
   const pointers = new Map();
   let gesture = null;
 
@@ -795,8 +800,11 @@ function bindStage() {
     }
   };
 
-  stage.addEventListener("pointerdown", (e) => {
+  area.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button, a, input, label, select")) return; // görünüm butonları vb. normal çalışsın
     const layer = e.target.closest(".layer");
+    // Seçili parça yokken kutunun dışındaki dokunuşlar sayfayı kaydırabilsin
+    if (!layer && !state.selected && !stage.contains(e.target)) return;
     if (pointers.size === 0) {
       if (layer) select(layer.dataset.cat);
       else if (state.selected) {
@@ -804,12 +812,12 @@ function bindStage() {
       }
     }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, onLayer: !!layer });
-    try { stage.setPointerCapture(e.pointerId); } catch {}
+    try { area.setPointerCapture(e.pointerId); } catch {}
     snapshot();
     e.preventDefault();
   });
 
-  stage.addEventListener("pointermove", (e) => {
+  area.addEventListener("pointermove", (e) => {
     if (!pointers.has(e.pointerId)) return;
     const p = pointers.get(e.pointerId);
     p.x = e.clientX; p.y = e.clientY; p.moved = true;
@@ -840,10 +848,11 @@ function bindStage() {
     snapshot();
     if (pointers.size === 0) { renderAdjust(); persist(); }
   };
-  stage.addEventListener("pointerup", end);
-  stage.addEventListener("pointercancel", end);
+  area.addEventListener("pointerup", end);
+  area.addEventListener("pointercancel", end);
+  area.addEventListener("lostpointercapture", end);
 
-  stage.addEventListener("wheel", (e) => {
+  area.addEventListener("wheel", (e) => {
     const t = selTf();
     if (!t) return;
     e.preventDefault();
