@@ -91,6 +91,13 @@ const bootOne = (x) => `
   <path d="M${x + 12} 4 L${x + 12} 30" stroke="#fff" stroke-opacity=".08" stroke-width="4"/>`;
 const boots = svg("0 0 100 50", bootOne(2) + bootOne(52));
 
+// Yandan çekilmiş tek ayakkabı örneği (e-ticaret sitelerindeki gibi, burun sağda)
+const pumpSide = svg("0 0 220 110", `
+  <path d="M14 30 C10 50 12 70 22 78 L30 78 L34 104 L42 104 L44 80 C80 82 120 90 150 96 C176 101 200 102 214 98 C220 94 214 86 200 82 C170 74 130 62 100 52 C76 44 58 34 46 22 C36 14 20 16 14 30 Z" fill="#8b1e2d"/>
+  <path d="M46 22 C58 34 76 44 100 52 C130 62 170 74 200 82" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+  <path d="M44 80 C80 82 120 90 150 96 C176 101 200 102 214 98" fill="none" stroke="#3a0b12" stroke-width="3"/>
+  <rect x="30" y="100" width="14" height="5" rx="2" fill="#2a080d"/>`);
+
 export const DEMO_ITEMS = [
   { cat: "hat", name: "Hasır fötr", src: fedora, wear: true },
   { cat: "hat", name: "Bere", src: beanie },
@@ -101,4 +108,5 @@ export const DEMO_ITEMS = [
   { cat: "bottom", name: "Midi etek", src: skirt },
   { cat: "shoes", name: "Sneaker", src: sneakers, wear: true },
   { cat: "shoes", name: "Bot", src: boots },
+  { cat: "shoes", name: "Topuklu (yan görsel)", src: pumpSide, side: true },
 ];

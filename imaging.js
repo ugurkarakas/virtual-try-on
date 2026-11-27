@@ -141,6 +141,48 @@ function cropToContent(c) {
   return out;
 }
 
+/** Yandan çekilmiş tek ayakkabı mı? (geniş ve alçak görsel) */
+export const looksLikeSideShoe = (w, h) => w / h > 1.45;
+
+/**
+ * Yandan çekilmiş tek ayakkabıdan sağ/sol çift üretir.
+ * Burun yönü otomatik bulunur (burun tarafı daha alçaktır); sağ ayakkabının burnu sağa,
+ * sol ayakkabının burnu sola bakar, topuklar ortada buluşur. Önden bakan mankende
+ * "ayaklar hafif dışa dönük" katalog duruşu gibi görünür.
+ */
+export async function makeShoePair(src) {
+  const img = await loadImage(src);
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const c0 = canvas(w, h);
+  const x0 = ctxOf(c0);
+  x0.drawImage(img, 0, 0);
+  const d = x0.getImageData(0, 0, w, h).data;
+  const topIn = (fromX, toX) => {
+    let sum = 0, cnt = 0;
+    for (let x = fromX; x < toX; x++) {
+      for (let y = 0; y < h; y++) {
+        if (d[(y * w + x) * 4 + 3] > 40) { sum += y; cnt++; break; }
+      }
+    }
+    return cnt ? sum / cnt : h;
+  };
+  const q = Math.max(1, Math.floor(w * 0.22));
+  const toeRight = topIn(w - q, w) > topIn(0, q); // sağ uç daha alçaksa burun sağda
+
+  const gap = Math.round(w * 0.04);
+  const out = canvas(w * 2 + gap, h);
+  const ctx = out.getContext("2d");
+  const drawFacing = (x, faceRight) => {
+    ctx.save();
+    if (faceRight !== toeRight) { ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0); }
+    else ctx.drawImage(img, x, 0);
+    ctx.restore();
+  };
+  drawFacing(0, false);        // izleyicinin solundaki ayakkabı: burun sola
+  drawFacing(w + gap, true);   // izleyicinin sağındaki ayakkabı: burun sağa
+  return { src: out.toDataURL("image/png"), w: out.width, h: out.height };
+}
+
 let aiLib = null;
 async function aiRemove(c, onProgress) {
   if (!aiLib) {

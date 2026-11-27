@@ -2,7 +2,7 @@ import { MANNEQUIN, ZONES } from "./config.js";
 import { mannequinSVG, SKINS } from "./mannequin.js";
 import { DEMO_ITEMS } from "./demo.js";
 import { BACKDROPS, backdropDataURL } from "./backgrounds.js";
-import { processImage, readFileAsDataURL, loadImage } from "./imaging.js";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, looksLikeSideShoe } from "./imaging.js";
 import { saveState, loadState } from "./storage.js";
 
 const VB_W = 400;
@@ -75,7 +75,8 @@ const tfKey = (view = state.view) => `${mannequinKey()}:${view}`;
 
 function fitTf(item, view) {
   const img = imgFor(item, view);
-  const z = zonesNow()[item.cat];
+  const key = item.cat === "shoes" && item.shoe?.layout === "pair" ? "shoesSide" : item.cat;
+  const z = zonesNow()[key] || ZONES[key] || ZONES[item.cat];
   const zw = z.x1 - z.x0;
   const zh = z.y1 - z.y0;
   const s = Math.min(zw / img.w, zh / img.h);
@@ -254,7 +255,7 @@ function renderGrid() {
   const cat = state.tab;
   const add = document.createElement("label");
   add.className = "tile add";
-  add.innerHTML = `<span class="plus">+</span><span>${CATS[cat].label} yükle</span><input type="file" accept="image/*" multiple />`;
+  add.innerHTML = `<span class="plus">+</span><span>${CATS[cat].label} yükle</span><input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" multiple />`;
   add.querySelector("input").onchange = (e) => {
     addFiles([...e.target.files], cat);
     e.target.value = "";
@@ -368,7 +369,7 @@ async function saveLook() {
 function renderMannequins(grid) {
   const add = document.createElement("label");
   add.className = "tile add mq";
-  add.innerHTML = `<span class="plus">+</span><span>Manken fotoğrafı ekle</span><input type="file" accept="image/*" />`;
+  add.innerHTML = `<span class="plus">+</span><span>Manken fotoğrafı ekle</span><input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" />`;
   add.querySelector("input").onchange = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
@@ -420,7 +421,7 @@ function renderMannequins(grid) {
     t.innerHTML = `<img src="${m.front}" alt="" />
       ${active ? '<span class="badge">Seçili</span>' : ""}
       <span class="del" role="button" aria-label="Mankeni sil">×</span>
-      <label class="addback">${m.back ? "Arkayı değiştir" : "+ Arka görsel"}<input type="file" accept="image/*" /></label>`;
+      <label class="addback">${m.back ? "Arkayı değiştir" : "+ Arka görsel"}<input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" /></label>`;
     t.querySelector(".addback input").onchange = async (e) => {
       const f = e.target.files[0];
       e.target.value = "";
@@ -557,6 +558,10 @@ async function addFiles(files, cat) {
         front: { src: res.src, w: res.w, h: res.h, orig: res.orig },
         back: null, tf: {},
       };
+      if (cat === "shoes" && looksLikeSideShoe(res.w, res.h)) {
+        await setShoeLayout(item, "pair");
+        toast("Yandan çekilmiş ayakkabı algılandı, sağ/sol çift olarak yerleştirildi.", 3200);
+      }
       state.items.push(item);
       state.worn[cat] = item.id;
       state.selected = cat;
@@ -600,6 +605,11 @@ async function reprocessSelected() {
   try {
     const res = await processImage(slot.orig, { mode: state.bgMode, tol: state.tol });
     item[slotKey] = { src: res.src, w: res.w, h: res.h, orig: slot.orig };
+    if (item.shoe && slotKey === "front") {
+      const layout = item.shoe.layout;
+      item.shoe = { layout: "single", single: { ...item.front } };
+      if (layout === "pair") await setShoeLayout(item, "pair");
+    }
     item.tf[tfKey()] = null;
     renderAll();
     persist();
@@ -607,6 +617,19 @@ async function reprocessSelected() {
   } catch (err) {
     toast(err.message || "İşlem başarısız");
   }
+}
+
+/* ---------------- ayakkabı: yan görselden çift ---------------- */
+async function setShoeLayout(item, layout) {
+  if (!item.shoe) item.shoe = { layout: "single", single: { ...item.front } };
+  if (layout === "pair") {
+    if (!item.shoe.pair) item.shoe.pair = await makeShoePair(item.shoe.single.src);
+    item.front = { ...item.shoe.pair, orig: item.shoe.single.orig };
+  } else {
+    item.front = { ...item.shoe.single };
+  }
+  item.shoe.layout = layout;
+  item.tf = {};
 }
 
 /* ---------------- seçim & ayar paneli ---------------- */
@@ -622,6 +645,9 @@ function renderAdjust() {
   if (!item) { panel.hidden = true; return; }
   panel.hidden = false;
   $("#adj-title").textContent = `${CATS[item.cat].label} · ${state.view === "back" ? "arka" : "ön"}`;
+  const shoeBtn = $("#c-shoe");
+  shoeBtn.hidden = item.cat !== "shoes";
+  shoeBtn.textContent = item.shoe?.layout === "pair" ? "Tek görsel olarak göster" : "Yan görselden çift yap";
   const t = tfFor(item);
   const set = (id, v, label) => { $(id).value = v; $(id.replace("#c-", "#v-")).textContent = label; };
   set("#c-scale", Math.round(t.scale * 100), Math.round(t.scale * 100) + "%");
@@ -680,6 +706,13 @@ function bindAdjust() {
     item.tf[tfKey()] = null;
     updateLayer(state.selected);
     renderAdjust();
+    persist();
+  };
+  $("#c-shoe").onclick = async () => {
+    const item = itemById(state.worn[state.selected]);
+    if (!item || item.cat !== "shoes") return;
+    await setShoeLayout(item, item.shoe?.layout === "pair" ? "single" : "pair");
+    renderAll();
     persist();
   };
   $("#c-remove").onclick = () => {
@@ -877,24 +910,59 @@ function bindSettings() {
 
 /* ---------------- örnek ürünler ---------------- */
 async function addDemo() {
-  for (const d of DEMO_ITEMS) {
+  // Aynı örnek ikinci kez eklenmesin (önceki sürümde ad ile eklenmiş olanları da tanı)
+  const has = (d) => state.items.some((i) => i.demo === d.name || (!i.demo && i.name === d.name && i.front?.src === d.src));
+  const missing = DEMO_ITEMS.filter((d) => !has(d));
+  if (!missing.length) {
+    toast("Örnek ürünler zaten dolapta.");
+    return;
+  }
+  for (const d of missing) {
     const img = await loadImage(d.src);
     const item = {
-      id: uid(), cat: d.cat, name: d.name,
+      id: uid(), cat: d.cat, name: d.name, demo: d.name,
       front: { src: d.src, w: img.naturalWidth, h: img.naturalHeight, orig: null },
       back: null, tf: {},
     };
+    if (d.side) await setShoeLayout(item, "pair");
     if (d.back) {
       const bi = await loadImage(d.back);
       item.back = { src: d.back, w: bi.naturalWidth, h: bi.naturalHeight, orig: null };
     }
     state.items.push(item);
-    if (d.wear) state.worn[d.cat] = item.id;
+    if (d.wear && !state.worn[d.cat]) state.worn[d.cat] = item.id;
   }
   state.selected = null;
   renderAll();
   persist();
-  toast("Örnek ürünler dolaba eklendi.");
+  toast(missing.length === DEMO_ITEMS.length ? "Örnek ürünler dolaba eklendi." : `${missing.length} eksik örnek ürün eklendi.`);
+}
+
+/** Eski sürümde "Örnekler"e her basışta çoğalan örnek ürünleri teke indirir. */
+function dedupeDemos() {
+  const names = new Set(DEMO_ITEMS.map((d) => d.name));
+  const isDemo = (i) => names.has(i.name) && [i.front?.src, i.shoe?.single?.src].some((x) => x?.startsWith("data:image/svg"));
+  const keep = new Map();
+  const wornIds = new Set(Object.values(state.worn).filter(Boolean));
+  const usedInLooks = new Set(state.looks.flatMap((l) => Object.values(l.worn || {}).filter(Boolean)));
+  for (const i of state.items) {
+    if (!isDemo(i)) continue;
+    const prev = keep.get(i.name);
+    // Giyili ya da bir kombinde kullanılan kopyayı tercih et
+    const score = (x) => (wornIds.has(x.id) ? 2 : 0) + (usedInLooks.has(x.id) ? 1 : 0);
+    if (!prev || score(i) > score(prev)) keep.set(i.name, i);
+  }
+  const before = state.items.length;
+  state.items = state.items.filter((i) => {
+    if (!isDemo(i)) return true;
+    const k = keep.get(i.name) === i;
+    if (k) i.demo = i.name;
+    return k;
+  });
+  if (state.items.length !== before) {
+    for (const [cat, id] of Object.entries(state.worn)) if (id && !itemById(id)) state.worn[cat] = null;
+    persist(true);
+  }
 }
 
 /* ---------------- dışa aktar ---------------- */
@@ -1009,6 +1077,7 @@ async function init() {
   } catch {}
   // Tarayıcıdan verileri kalıcı saklamasını iste (yer açmak için otomatik silinmesin)
   navigator.storage?.persist?.().catch(() => {});
+  dedupeDemos();
   syncView();
   bindView();
   bindStage();
