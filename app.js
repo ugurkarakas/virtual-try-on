@@ -2,7 +2,7 @@ import { MANNEQUIN, ZONES } from "./config.js";
 import { mannequinSVG, SKINS } from "./mannequin.js";
 import { DEMO_ITEMS } from "./demo.js";
 import { processImage, readFileAsDataURL, loadImage } from "./imaging.js";
-import { saveState, loadState, clearState } from "./storage.js";
+import { saveState, loadState } from "./storage.js";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -13,7 +13,8 @@ const CATS = {
   bottom: { label: "Alt",      z: 20 },
   shoes:  { label: "Ayakkabı", z: 10 },
 };
-const TAB_ORDER = ["hat", "top", "bottom", "shoes", "settings"];
+const TAB_ORDER = ["hat", "top", "bottom", "shoes", "looks", "mannequins", "settings"];
+const TAB_LABELS = { looks: "Kombinlerim", mannequins: "Mankenlerim", settings: "Ayarlar" };
 
 const state = {
   items: [],               // {id, cat, name, front:{src,w,h,orig}, back:null|{...}, tf:{front, back}}
@@ -26,7 +27,9 @@ const state = {
   tuck: false,
   bgMode: "auto",
   tol: 40,
-  customMannequin: { front: null, back: null },
+  mannequins: [],          // {id, name, front, back}  — kullanıcının manken koleksiyonu
+  activeMannequin: null,   // null => varsayılan (SVG / config.js)
+  looks: [],               // {id, name, date, image, view, worn, tfs, skin, bg, tuck, mannequin}
 };
 
 /* ---------------- yardımcılar ---------------- */
@@ -44,12 +47,16 @@ function toast(msg, ms = 2400) {
 }
 
 let saveTimer;
-function persist() {
+function persist(now = false) {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
+  const run = () => {
     const { selected, tab, ...rest } = state;
-    saveState(rest).catch(() => {});
-  }, 400);
+    saveState(rest).catch((e) => {
+      console.error(e);
+      toast("Kaydedilemedi: tarayıcı depolama alanı dolu olabilir.");
+    });
+  };
+  if (now) run(); else saveTimer = setTimeout(run, 400);
 }
 
 const itemById = (id) => state.items.find((i) => i.id === id);
@@ -81,8 +88,14 @@ function zFor(cat) {
 }
 
 /* ---------------- manken ---------------- */
+function mannequinSrc(view = state.view) {
+  const m = state.mannequins.find((x) => x.id === state.activeMannequin);
+  if (m) return view === "back" ? m.back || m.front : m.front;
+  return MANNEQUIN[view] || null;
+}
+
 function renderMannequin() {
-  const custom = state.customMannequin[state.view] || MANNEQUIN[state.view];
+  const custom = mannequinSrc();
   const svg = $("#mannequin");
   const img = $("#mannequin-img");
   if (custom) {
@@ -152,7 +165,10 @@ function renderTabs() {
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", state.tab === key);
     if (key === "settings") {
-      b.textContent = "Ayarlar";
+      b.textContent = TAB_LABELS.settings;
+    } else if (TAB_LABELS[key]) {
+      const n = key === "looks" ? state.looks.length : state.mannequins.length;
+      b.innerHTML = `${TAB_LABELS[key]}${n ? ` <span class="count">${n}</span>` : ""}`;
     } else {
       const n = state.items.filter((i) => i.cat === key).length;
       b.innerHTML = `${CATS[key].label}${n ? ` <span class="count">${n}</span>` : ""}${state.worn[key] ? '<span class="dot" aria-label="giyili"></span>' : ""}`;
@@ -176,6 +192,9 @@ function renderGrid() {
   grid.hidden = false;
   settings.hidden = true;
   grid.innerHTML = "";
+
+  if (state.tab === "looks") return renderLooks(grid);
+  if (state.tab === "mannequins") return renderMannequins(grid);
 
   const cat = state.tab;
   const add = document.createElement("label");
@@ -219,6 +238,160 @@ function renderGrid() {
     p.textContent = "Henüz ürün yok. Ürün fotoğrafı yükle ya da üstteki “Örnekler” ile dene.";
     grid.appendChild(p);
   }
+}
+
+/* ---------------- kombin koleksiyonu ---------------- */
+const fmtDate = (t) => new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function renderLooks(grid) {
+  if (!state.looks.length) {
+    grid.innerHTML = `<p class="empty-note">Henüz kayıtlı kombin yok. Mankeni giydirip üstteki <b>Kaydet</b>'e bas; kombinlerin burada birikir ve sen silmedikçe kalır.</p>`;
+    return;
+  }
+  for (const look of [...state.looks].reverse()) {
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "tile look";
+    t.setAttribute("aria-label", `${look.name} kombinini mankene giydir`);
+    t.innerHTML = `<img src="${look.image}" alt="" />
+      <span class="meta"><b>${escapeHtml(look.name)}</b>${fmtDate(look.date)}</span>
+      <span class="dl" role="button" aria-label="PNG indir">⇩</span>
+      <span class="del" role="button" aria-label="Kombini sil">×</span>`;
+    t.onclick = (e) => {
+      if (e.target.closest(".del")) {
+        if (confirm(`“${look.name}” kombini silinsin mi?`)) {
+          state.looks = state.looks.filter((l) => l.id !== look.id);
+          renderAll(); persist();
+        }
+        return;
+      }
+      if (e.target.closest(".dl")) { downloadDataURL(look.image, `${slug(look.name)}.jpg`); return; }
+      restoreLook(look);
+    };
+    grid.appendChild(t);
+  }
+}
+
+function restoreLook(look) {
+  let missing = 0;
+  for (const cat of Object.keys(CATS)) {
+    const id = look.worn[cat];
+    const item = id && itemById(id);
+    if (id && !item) missing++;
+    state.worn[cat] = item ? id : null;
+    if (item && look.tfs[id]) item.tf = JSON.parse(JSON.stringify(look.tfs[id]));
+  }
+  Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck });
+  state.activeMannequin = state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
+  state.selected = null;
+  syncView();
+  renderAll();
+  persist();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  toast(missing ? `Kombin yüklendi (${missing} ürün dolaptan silinmiş).` : `“${look.name}” mankene giydirildi.`);
+}
+
+async function saveLook() {
+  if (!Object.values(state.worn).some(Boolean)) { toast("Önce mankene bir şey giydir."); return; }
+  const c = await renderCanvas();
+  const n = state.looks.length + 1;
+  const tfs = {};
+  for (const id of Object.values(state.worn)) if (id) tfs[id] = JSON.parse(JSON.stringify(itemById(id)?.tf || {}));
+  state.looks.push({
+    id: uid(), name: `Kombin ${n}`, date: Date.now(),
+    image: c.toDataURL("image/jpeg", 0.88),
+    view: state.view, worn: { ...state.worn }, tfs,
+    skin: state.skin, bg: state.bg, tuck: state.tuck, mannequin: state.activeMannequin,
+  });
+  persist(true);
+  renderTabs();
+  if (state.tab === "looks") renderGrid();
+  toast(`Kombin ${n} kaydedildi → Kombinlerim`);
+}
+
+/* ---------------- manken koleksiyonu ---------------- */
+function renderMannequins(grid) {
+  const add = document.createElement("label");
+  add.className = "tile add mq";
+  add.innerHTML = `<span class="plus">+</span><span>Manken fotoğrafı ekle</span><input type="file" accept="image/*" />`;
+  add.querySelector("input").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const m = { id: uid(), name: `Manken ${state.mannequins.length + 1}`, front: await shrinkDataURL(f), back: null };
+    state.mannequins.push(m);
+    state.activeMannequin = m.id;
+    state.view = "front";
+    syncView(); renderAll(); persist(true);
+    toast(`${m.name} kaydedildi ve seçildi.`);
+  };
+  grid.appendChild(add);
+
+  const def = document.createElement("button");
+  def.type = "button";
+  def.className = "tile mq" + (state.activeMannequin ? "" : " active");
+  def.innerHTML = `<svg viewBox="0 0 400 900">${mannequinSVG("front", state.skin)}</svg><span class="meta"><b>Varsayılan</b>Çizim manken</span>`;
+  def.onclick = () => { state.activeMannequin = null; renderAll(); persist(); };
+  grid.appendChild(def);
+
+  for (const m of state.mannequins) {
+    const active = state.activeMannequin === m.id;
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "tile mq" + (active ? " active" : "");
+    t.innerHTML = `<img src="${m.front}" alt="" />
+      ${active ? '<span class="badge">Seçili</span>' : ""}
+      <span class="del" role="button" aria-label="Mankeni sil">×</span>
+      <label class="addback">${m.back ? "Arkayı değiştir" : "+ Arka görsel"}<input type="file" accept="image/*" /></label>`;
+    t.querySelector(".addback input").onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      m.back = await shrinkDataURL(f);
+      state.activeMannequin = m.id;
+      state.view = "back";
+      syncView(); renderAll(); persist(true);
+      toast(`${m.name} için arka görsel kaydedildi.`);
+    };
+    t.onclick = (e) => {
+      if (e.target.closest(".addback")) return;
+      if (e.target.closest(".del")) {
+        if (confirm(`“${m.name}” koleksiyondan silinsin mi?`)) {
+          state.mannequins = state.mannequins.filter((x) => x.id !== m.id);
+          if (state.activeMannequin === m.id) state.activeMannequin = null;
+          renderAll(); persist(true);
+        }
+        return;
+      }
+      state.activeMannequin = m.id;
+      renderAll(); persist();
+    };
+    grid.appendChild(t);
+  }
+}
+
+async function shrinkDataURL(file, max = 1400) {
+  const src = await readFileAsDataURL(file);
+  const img = await loadImage(src);
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  if (s === 1 && file.size < 1.5e6) return src;
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * s);
+  c.height = Math.round(img.naturalHeight * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.9);
+}
+
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, "-").replace(/^-|-$/g, "") || "kombin";
+
+function downloadDataURL(href, name) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 function setBusy(tid, msg) {
@@ -574,32 +747,14 @@ function bindSettings() {
   $("#bg").addEventListener("input", (e) => { state.bg = e.target.value; renderMannequin(); persist(); });
   $("#tuck").addEventListener("change", (e) => { state.tuck = e.target.checked; renderLayers(); persist(); });
 
-  const mannequinUpload = (view) => async (e) => {
-    const f = e.target.files[0];
-    e.target.value = "";
-    if (!f) return;
-    state.customMannequin[view] = await readFileAsDataURL(f);
-    state.view = view;
-    syncView();
-    renderAll();
-    persist();
-    toast("Manken görseli güncellendi.");
-  };
-  $("#m-front").onchange = mannequinUpload("front");
-  $("#m-back").onchange = mannequinUpload("back");
-  $("#m-reset").onclick = () => {
-    state.customMannequin = { front: null, back: null };
-    renderMannequin();
-    persist();
-  };
-
-  $("#btn-clear").onclick = async () => {
+  $("#btn-clear").onclick = () => {
+    if (!confirm("Dolaptaki tüm ürünler silinsin mi? Kayıtlı kombinlerin ve mankenlerin kalır.")) return;
     state.items = [];
     state.worn = { hat: null, top: null, bottom: null, shoes: null };
     state.selected = null;
-    await clearState().catch(() => {});
     renderAll();
-    toast("Dolap temizlendi.");
+    persist(true);
+    toast("Dolap boşaltıldı. Kombinlerin ve mankenlerin duruyor.");
   };
 }
 
@@ -626,7 +781,7 @@ async function addDemo() {
 }
 
 /* ---------------- dışa aktar ---------------- */
-async function exportPNG() {
+async function renderCanvas() {
   const S = 2;
   const c = document.createElement("canvas");
   c.width = VB_W * S;
@@ -636,7 +791,7 @@ async function exportPNG() {
   ctx.fillStyle = state.bg;
   ctx.fillRect(0, 0, VB_W, VB_H);
 
-  const custom = state.customMannequin[state.view] || MANNEQUIN[state.view];
+  const custom = mannequinSrc();
   if (custom) {
     const m = await loadImage(custom);
     const s = Math.min(VB_W / m.naturalWidth, VB_H / m.naturalHeight);
@@ -664,7 +819,11 @@ async function exportPNG() {
     ctx.drawImage(img, -t.bw / 2, -t.bh / 2, t.bw, t.bh);
     ctx.restore();
   }
+  return c;
+}
 
+async function exportPNG() {
+  const c = await renderCanvas();
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   const name = `kombin-${state.view === "back" ? "arka" : "on"}.png`;
   const file = new File([blob], name, { type: "image/png" });
@@ -711,8 +870,23 @@ function renderAll() {
 async function init() {
   try {
     const saved = await loadState();
-    if (saved) Object.assign(state, saved, { selected: null });
+    if (saved) {
+      // Eski sürümden kalan tekil manken görselini koleksiyona taşı (silinmesin)
+      const old = saved.customMannequin;
+      delete saved.customMannequin;
+      Object.assign(state, saved, { selected: null });
+      state.mannequins ||= [];
+      state.looks ||= [];
+      if (old && (old.front || old.back)) {
+        const m = { id: uid(), name: `Manken ${state.mannequins.length + 1}`, front: old.front || old.back, back: old.front ? old.back : null };
+        state.mannequins.push(m);
+        state.activeMannequin = m.id;
+        persist(true);
+      }
+    }
   } catch {}
+  // Tarayıcıdan verileri kalıcı saklamasını iste (yer açmak için otomatik silinmesin)
+  navigator.storage?.persist?.().catch(() => {});
   syncView();
   bindView();
   bindStage();
@@ -721,6 +895,7 @@ async function init() {
   bindDrop();
   $("#btn-demo").onclick = addDemo;
   $("#btn-demo-2").onclick = addDemo;
+  $("#btn-save").onclick = () => saveLook().catch((e) => { console.error(e); toast("Kombin kaydedilemedi"); });
   $("#btn-download").onclick = () => exportPNG().catch((e) => { console.error(e); toast("PNG oluşturulamadı"); });
   renderAll();
   if (!state.items.length) addDemo();

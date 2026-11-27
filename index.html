@@ -19,9 +19,10 @@
     </div>
     <div class="topbar-actions">
       <button class="btn ghost hide-sm" id="btn-demo" type="button">Örnekler</button>
-      <button class="btn primary" id="btn-download" type="button">
-        <span class="hide-sm">PNG indir</span><span class="show-sm">Kaydet</span>
+      <button class="btn ghost" id="btn-download" type="button" aria-label="PNG indir">
+        <span aria-hidden="true">⇩</span><span class="hide-sm">PNG</span>
       </button>
+      <button class="btn primary" id="btn-save" type="button">Kaydet</button>
     </div>
   </header>
 
@@ -94,18 +95,14 @@
             <div class="swatches" id="swatches"></div>
             <label class="inline">Fon rengi <input type="color" id="bg" /></label>
             <label class="check"><input type="checkbox" id="tuck" /> Üstü pantolonun içine sok</label>
-            <div class="row">
-              <label class="btn ghost small file-btn">Kendi manken (ön) <input type="file" accept="image/*" id="m-front" /></label>
-              <label class="btn ghost small file-btn">Kendi manken (arka) <input type="file" accept="image/*" id="m-back" /></label>
-              <button class="btn ghost small" id="m-reset" type="button">Varsayılan manken</button>
-            </div>
-            <p class="hint">Kendi manken görselini kullanacaksan 4:9 oranında, arka planı düz, tam boy bir fotoğraf seç.</p>
+            <p class="hint">Kendi manken fotoğraflarını “Mankenlerim” sekmesinden ekleyip seçebilirsin.</p>
           </div>
           <div class="group">
             <h3>Dolap</h3>
+            <p class="hint" style="margin:0 0 6px">Dolabı boşaltmak kayıtlı kombinlerini ve mankenlerini silmez.</p>
             <div class="row">
               <button class="btn ghost small" id="btn-demo-2" type="button">Örnek ürünleri ekle</button>
-              <button class="btn danger small" id="btn-clear" type="button">Her şeyi sil</button>
+              <button class="btn danger small" id="btn-clear" type="button">Dolabı boşalt</button>
             </div>
           </div>
         </div>

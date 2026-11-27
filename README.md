@@ -14,8 +14,10 @@ Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir
 - **Mobil uyumlu:** Tek parmakla sürükle, iki parmakla büyüt/döndür. Hızlı ayar butonları ve ince ayar sürgüleri var.
 - **Masaüstü:** Sürükle-bırak ile yükleme, tekerlekle boyut, ok tuşlarıyla kaydırma.
 - **Üstü içine sok**, manken tonu, fon rengi, kendi manken görselini yükleme.
-- **PNG kaydet:** Mobilde paylaşım menüsü, masaüstünde indirme.
-- Dolap, tarayıcının IndexedDB'sinde saklanır; sayfa yenilense de kaybolmaz.
+- **Kombinlerim:** “Kaydet” ile kombin koleksiyona eklenir; dokununca tekrar mankene giydirilir, ⇩ ile indirilir. Sen silmedikçe kalır.
+- **Mankenlerim:** Kendi manken fotoğraflarını (ön + arka) koleksiyona ekle, aralarında geçiş yap. Dolabı boşaltmak koleksiyonları silmez.
+- **PNG indir:** Mobilde paylaşım menüsü, masaüstünde indirme.
+- Dolap, kombinler ve mankenler tarayıcının IndexedDB'sinde kalıcı olarak saklanır (`navigator.storage.persist`). Not: veriler o cihaz/tarayıcıya özeldir.
 
 ## Çalıştırma
 
