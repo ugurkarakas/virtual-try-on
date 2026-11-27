@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261127145200" />
+  <link rel="stylesheet" href="style.css?v=20261127150326" />
 </head>
 <body>
   <div class="page-bg" id="page-bg" aria-hidden="true"></div>
@@ -42,6 +42,11 @@
         <button role="tab" class="seg active" data-view="front" aria-selected="true" title="Ön görünüm">Ön</button>
         <button role="tab" class="seg" data-view="back" aria-selected="false" title="Arka görünüm">Arka</button>
       </div>
+      <div class="combo-price" id="combo-price" hidden></div>
+      <button class="undress-btn" id="btn-undress" type="button" title="Hepsini çıkar" aria-label="Mankenin üstündeki her şeyi çıkar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .7-2 1.6V10"/><path d="M12 10 3.5 16.2A1.2 1.2 0 0 0 4.2 18.4h15.6a1.2 1.2 0 0 0 .7-2.2Z"/></svg>
+        <span>Çıkar</span>
+      </button>
 
       <div class="scene-caption" id="scene-caption" hidden></div>
       <div class="stage" id="stage" tabindex="0" aria-label="Manken sahnesi">
@@ -107,6 +112,16 @@
             <button class="chip dark" id="adj-done" type="button">Tamam</button>
           </div>
         </div>
+        <div class="link-row">
+          <span class="link-ic" aria-hidden="true">🛒</span>
+          <input type="url" id="c-link" inputmode="url" placeholder="Ürün linki (alışveriş sayfası)" autocomplete="off" />
+          <a class="chip" id="c-link-open" target="_blank" rel="noopener" hidden>Aç ↗</a>
+        </div>
+        <div class="link-row">
+          <span class="link-ic" aria-hidden="true">₺</span>
+          <input type="text" id="c-price" inputmode="decimal" placeholder="Fiyat (örn. 499,90)" autocomplete="off" />
+          <button class="chip" id="c-price-fetch" type="button">Fiyatı bul</button>
+        </div>
         <div class="adj-quick">
           <button class="icon-btn" data-act="smaller" aria-label="Küçült">−</button>
           <button class="icon-btn" data-act="bigger" aria-label="Büyüt">+</button>
@@ -142,8 +157,16 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="links-dialog" id="links-dialog">
+    <form method="dialog">
+      <h3 id="links-title">Ürün linkleri</h3>
+      <ul id="links-list"></ul>
+      <p class="links-total" id="links-total"></p>
+      <button class="btn small" value="close">Kapat</button>
+    </form>
+  </dialog>
   <div class="drop-hint" id="drop-hint">Bırak, dolaba ekleyelim</div>
 
-  <script type="module" src="app.js?v=20261127145200"></script>
+  <script type="module" src="app.js?v=20261127150326"></script>
 </body>
 </html>

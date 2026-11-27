@@ -16,10 +16,12 @@ Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir
 - **Saç:** Çizim mankende köprücük boyu katlı saç (varsayılan), topuz ya da saçsız; siyah, kahve, kumral, sarı, kızıl. Önden tutamlar kıyafetin üstüne, şapkanın altına düşer; arkada saç sırtı örter.
 - **Fon:** tüm sayfayı kaplayan, kodla çizilmiş bulanık Paris sahnesi (varsayılan; istenirse `config.js` → `SCENE_CAPTION` ile üstüne yazı eklenebilir), plaj, stüdyo ya da düz renk. Manken sahne ışığıyla öne çıkar.
 - **Üstü içine sok**, manken tonu, kendi manken görselini yükleme.
-- **Kombinlerim:** “Kaydet” ile kombin koleksiyona eklenir; dokununca tekrar mankene giydirilir, ⇩ ile indirilir. Sen silmedikçe kalır.
+- **Kombinlerim:** “Kaydet” ile kombin isim verilerek koleksiyona eklenir (✎ ile sonradan değiştirilir); dokununca tekrar mankene giydirilir, ⇩ ile indirilir. Sen silmedikçe kalır.
 - **Mankenlerim:** Kendi manken fotoğraflarını dosyadan ya da **bağlantıdan (URL)** ön + arka olarak koleksiyona ekle, aralarında geçiş yap. Dolabı boşaltmak koleksiyonları silmez.
 - **Ayakkabı:** Görselde tek ayakkabı varsa otomatik algılanır ve sağ/sol çift yapılır. Yandan çekimde burunlar dışa bakar; çapraz/üstten çekimde ayakkabı burnu öne gelecek şekilde döndürülüp perspektif verilir. Ayarla → “Ayakkabı: …” butonuyla tek / yandan çift / üstten çift arasında geçilir. Ayakkabılar paçanın önünde görünür.
 - **Atkı:** Hazır bağlamalı atkı (boyna dolanır, önde düğüm, püsküllü uçlar); 10 hazır renk + özel renk, düz / çizgili / ekose desen. Kendi atkı görselini de yükleyebilirsin.
+- **Hepsini çıkar:** Sağ kenardaki “Çıkar” ile manken tek dokunuşla boşalır; çıkan mesajdaki “Geri al” ile geri gelir.
+- **Alışveriş linki ve fiyat:** Her ürüne link ve fiyat eklenir. “Fiyatı bul” linkteki sayfadan fiyatı okumayı dener (site izin verirse; çoğu mağaza tarayıcıdan okumaya izin vermez, o zaman elle girilir). Giyili ürünlerin toplamı sahnede “Kombin fiyatı” olarak, kayıtlı kombinlerde ve 🛒 listesinde de görünür.
 - **Formatlar:** JPG, PNG, WebP, AVIF.
 - **PNG indir:** Mobilde paylaşım menüsü, masaüstünde indirme.
 - Dolap, kombinler ve mankenler tarayıcının IndexedDB'sinde kalıcı olarak saklanır (`navigator.storage.persist`). Not: veriler o cihaz/tarayıcıya özeldir.

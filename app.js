@@ -1,10 +1,10 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127145200";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127145200";
-import { DEMO_ITEMS } from "./demo.js?v=20261127145200";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127145200";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127145200";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127145200";
-import { saveState, loadState } from "./storage.js?v=20261127145200";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127150326";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127150326";
+import { DEMO_ITEMS } from "./demo.js?v=20261127150326";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127150326";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127150326";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127150326";
+import { saveState, loadState } from "./storage.js?v=20261127150326";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -44,12 +44,74 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 let toastTimer;
-function toast(msg, ms = 2400) {
+function toast(msg, ms = 2400, action) {
   const t = $("#toast");
   t.textContent = msg;
+  t.classList.toggle("has-action", !!action);
+  if (action) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "toast-act";
+    b.textContent = action.label;
+    b.onclick = () => { t.classList.remove("show"); action.run(); };
+    t.appendChild(b);
+  }
   t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+const fmtPrice = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(n);
+/** "1.299,90" / "1299.90" / "1,299.90 TL" gibi metinleri sayıya çevirir */
+function parsePrice(v) {
+  let t = String(v ?? "").replace(/[^\d.,]/g, "");
+  if (!t) return null;
+  const lc = t.lastIndexOf(","), ld = t.lastIndexOf(".");
+  if (lc > ld) t = t.replace(/\./g, "").replace(",", ".");      // 1.299,90
+  else if (ld > lc && lc !== -1) t = t.replace(/,/g, "");          // 1,299.90
+  else if (lc !== -1 && t.length - lc === 4) t = t.replace(/,/g, ""); // 1,299
+  else t = t.replace(",", ".");
+  const n = parseFloat(t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+
+/** Sayfa HTML'inden fiyat bulmaya çalışır (JSON-LD, meta etiketleri). */
+function priceFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const sc of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      const walk = (o) => {
+        if (!o || typeof o !== "object") return null;
+        if (Array.isArray(o)) { for (const x of o) { const r = walk(x); if (r != null) return r; } return null; }
+        if (o.offers) { const r = walk(o.offers); if (r != null) return r; }
+        if (o.price != null) return parsePrice(o.price);
+        if (o.lowPrice != null) return parsePrice(o.lowPrice);
+        if (o["@graph"]) return walk(o["@graph"]);
+        return null;
+      };
+      const r = walk(JSON.parse(sc.textContent));
+      if (r != null) return r;
+    } catch {}
+  }
+  const sel = ['meta[property="product:price:amount"]', 'meta[property="og:price:amount"]', '[itemprop="price"]', 'meta[name="twitter:data1"]'];
+  for (const q of sel) {
+    const el = doc.querySelector(q);
+    const v = el?.getAttribute("content") || el?.textContent;
+    const p = parsePrice(v);
+    if (p != null) return p;
+  }
+  return null;
+}
+
+/** Linki güvenli hale getirir: şema yoksa https ekler, sadece http(s) kabul eder. */
+function normalizeUrl(v) {
+  v = String(v || "").trim();
+  if (!v) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
+  try {
+    const u = new URL(v);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : "";
+  } catch { return ""; }
 }
 
 let saveTimer;
@@ -251,6 +313,7 @@ function renderLayers() {
     root.appendChild(h);
   }
   $("#stage-empty").hidden = any;
+  renderComboPrice();
   renderCensor();
   updateScarfUnder();
 }
@@ -332,9 +395,11 @@ function renderGrid() {
     t.innerHTML = `<img src="${imgFor(item, state.view).src}" alt="" />
       ${worn ? '<span class="badge">Giyili</span>' : ""}
       ${item.builtin ? '<span class="std-badge">Standart · renk seç</span>' : item.back ? '<span class="back-badge">ön + arka</span>' : ""}
-      ${item.builtin ? "" : '<span class="del" role="button" aria-label="Dolaptan sil">×</span>'}`;
+      ${item.builtin ? "" : '<span class="del" role="button" aria-label="Dolaptan sil">×</span>'}
+      ${item.link ? '<span class="shop" role="link" aria-label="Ürün sayfasını aç">🛒</span>' : ""}`;
     t.onclick = (e) => {
       if (e.target.closest(".del")) { deleteItem(item.id); return; }
+      if (e.target.closest(".shop")) { window.open(item.link, "_blank", "noopener"); return; }
       toggleWear(item);
     };
     grid.appendChild(t);
@@ -361,8 +426,10 @@ function renderLooks(grid) {
     t.className = "tile look";
     t.setAttribute("aria-label", `${look.name} kombinini mankene giydir`);
     t.innerHTML = `<img src="${look.image}" alt="" />
-      <span class="meta"><b>${escapeHtml(look.name)}</b>${fmtDate(look.date)}</span>
+      <span class="meta"><b>${escapeHtml(look.name)}</b>${fmtDate(look.date)}${(() => { const s = sumPrices(lookLinks(look)); return s ? `<span class="price-tag">${fmtPrice(s.total)}</span>` : ""; })()}</span>
       <span class="dl" role="button" aria-label="PNG indir">⇩</span>
+      <span class="ren" role="button" aria-label="İsmini değiştir">✎</span>
+      ${lookLinks(look).some((l) => l.url || l.price != null) ? '<span class="shop" role="button" aria-label="Ürün linkleri ve fiyat">🛒</span>' : ""}
       <span class="del" role="button" aria-label="Kombini sil">×</span>`;
     t.onclick = (e) => {
       if (e.target.closest(".del")) {
@@ -373,10 +440,58 @@ function renderLooks(grid) {
         return;
       }
       if (e.target.closest(".dl")) { downloadDataURL(look.image, `${slug(look.name)}.jpg`); return; }
+      if (e.target.closest(".ren")) {
+        const nm = prompt("Kombinin yeni ismi:", look.name);
+        if (nm !== null && nm.trim()) { look.name = nm.trim().slice(0, 60); renderGrid(); persist(true); }
+        return;
+      }
+      if (e.target.closest(".shop")) { showLookLinks(look); return; }
       restoreLook(look);
     };
     grid.appendChild(t);
   }
+}
+
+function lookLinks(look) {
+  return Object.keys(CATS).map((cat) => {
+    const it = itemById(look.worn[cat]);
+    return it ? { cat, name: it.name, url: it.link || "", price: it.price ?? null } : null;
+  }).filter(Boolean);
+}
+const sumPrices = (list) => {
+  const priced = list.filter((l) => l.price != null);
+  return priced.length ? { total: priced.reduce((a, l) => a + l.price, 0), count: priced.length, of: list.length } : null;
+};
+function renderComboPrice() {
+  const box = $("#combo-price");
+  const list = Object.keys(CATS).map((c) => itemById(state.worn[c])).filter(Boolean).map((it) => ({ price: it.price ?? null }));
+  const sum = sumPrices(list);
+  box.hidden = !sum;
+  if (sum) box.innerHTML = `Kombin fiyatı<b>${fmtPrice(sum.total)}</b>${sum.count < sum.of ? `<small>${sum.of - sum.count} üründe fiyat yok</small>` : ""}`;
+}
+
+function showLookLinks(look) {
+  $("#links-title").textContent = `${look.name} · ürünler`;
+  const ul = $("#links-list");
+  ul.innerHTML = "";
+  for (const l of lookLinks(look)) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = `${CATS[l.cat].label}: ${l.name}`;
+    li.appendChild(label);
+    if (l.url) {
+      const a = document.createElement("a");
+      a.href = l.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Satın al ↗";
+      li.appendChild(a);
+    } else {
+      const sp = document.createElement("span"); sp.className = "none"; sp.textContent = "link yok"; li.appendChild(sp);
+    }
+    if (l.price != null) label.textContent += ` · ${fmtPrice(l.price)}`;
+    ul.appendChild(li);
+  }
+  const sum = sumPrices(lookLinks(look));
+  $("#links-total").textContent = sum ? `Kombin fiyatı: ${fmtPrice(sum.total)}${sum.count < sum.of ? ` (${sum.of - sum.count} üründe fiyat yok)` : ""}` : "";
+  $("#links-dialog").showModal();
 }
 
 function restoreLook(look) {
@@ -400,12 +515,14 @@ function restoreLook(look) {
 
 async function saveLook() {
   if (!Object.values(state.worn).some(Boolean)) { toast("Önce mankene bir şey giydir."); return; }
-  const c = await renderCanvas();
   const n = state.looks.length + 1;
+  const name = prompt("Kombinine bir isim ver:", `Kombin ${n}`);
+  if (name === null) return; // vazgeçti
+  const c = await renderCanvas();
   const tfs = {};
   for (const id of Object.values(state.worn)) if (id) tfs[id] = JSON.parse(JSON.stringify(itemById(id)?.tf || {}));
   state.looks.push({
-    id: uid(), name: `Kombin ${n}`, date: Date.now(),
+    id: uid(), name: (name.trim() || `Kombin ${n}`).slice(0, 60), date: Date.now(),
     image: c.toDataURL("image/jpeg", 0.88),
     view: state.view, worn: { ...state.worn }, tfs,
     skin: state.skin, hair: { ...state.hair }, bg: state.bg, backdrop: state.backdrop, tuck: state.tuck, mannequin: mannequinKey(),
@@ -413,7 +530,7 @@ async function saveLook() {
   persist(true);
   renderTabs();
   if (state.tab === "looks") renderGrid();
-  toast(`Kombin ${n} kaydedildi → Kombinlerim`);
+  toast(`“${state.looks[state.looks.length - 1].name}” kaydedildi → Kombinlerim`);
 }
 
 /* ---------------- manken koleksiyonu ---------------- */
@@ -789,6 +906,13 @@ function renderAdjust() {
   panel.hidden = false;
   $("#adj-title").textContent = `${CATS[item.cat].label} · ${state.view === "back" ? "arka" : "ön"}`;
   renderScarfOpts(item);
+  const li = $("#c-link"), lo = $("#c-link-open");
+  if (document.activeElement !== li) li.value = item.link || "";
+  lo.hidden = !item.link;
+  if (item.link) lo.href = item.link;
+  const pi = $("#c-price");
+  if (document.activeElement !== pi) pi.value = item.price != null ? String(item.price).replace(".", ",") : "";
+  $("#c-price-fetch").hidden = !item.link;
   const shoeBtn = $("#c-shoe");
   shoeBtn.hidden = item.cat !== "shoes";
   shoeBtn.textContent = `Ayakkabı: ${SHOE_LABELS[item.shoe?.layout || "single"]} ⟳`;
@@ -859,6 +983,57 @@ function bindAdjust() {
     renderAdjust();
     persist();
   };
+  const saveLink = () => {
+    const item = itemById(state.worn[state.selected]);
+    if (!item) return;
+    const raw = $("#c-link").value;
+    const url = normalizeUrl(raw);
+    if (raw.trim() && !url) { toast("Geçerli bir web adresi gir (https://…)"); return; }
+    if ((item.link || "") === url) return;
+    item.link = url;
+    $("#c-link").value = url;
+    renderGrid();
+    renderAdjust();
+    persist();
+    toast(url ? "Ürün linki kaydedildi." : "Ürün linki kaldırıldı.", 1600);
+  };
+  $("#c-link").addEventListener("change", saveLink);
+  const setPrice = (p) => {
+    const item = itemById(state.worn[state.selected]);
+    if (!item) return;
+    item.price = p;
+    $("#c-price").value = p != null ? String(p).replace(".", ",") : "";
+    renderComboPrice();
+    renderGrid();
+    persist();
+  };
+  $("#c-price").addEventListener("change", (e) => {
+    const raw = e.target.value.trim();
+    const p = raw ? parsePrice(raw) : null;
+    if (raw && p == null) { toast("Fiyatı sayı olarak gir (örn. 499,90)"); return; }
+    setPrice(p);
+    toast(p != null ? `Fiyat: ${fmtPrice(p)}` : "Fiyat kaldırıldı.", 1600);
+  });
+  $("#c-price").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  $("#c-price-fetch").onclick = async () => {
+    const item = itemById(state.worn[state.selected]);
+    if (!item?.link) return;
+    toast("Fiyat aranıyor…", 8000);
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(item.link, { signal: ctrl.signal, credentials: "omit" });
+      clearTimeout(timer);
+      const p = priceFromHtml(await res.text());
+      if (p == null) throw new Error("bulunamadı");
+      setPrice(p);
+      toast(`Fiyat bulundu: ${fmtPrice(p)}`);
+    } catch {
+      toast("Bu site fiyatın otomatik okunmasına izin vermiyor; fiyatı elle gir.", 4200);
+      $("#c-price").focus();
+    }
+  };
+  $("#c-link").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
   $("#scarf-custom").addEventListener("input", (e) => {
     const item = itemById(state.worn[state.selected]);
     if (item?.builtin === "scarf") setScarfStyle(item, { color: e.target.value });
@@ -1350,6 +1525,18 @@ async function init() {
   watchAdjustPanel();
   $("#btn-demo").onclick = addDemo;
   $("#btn-demo-2").onclick = addDemo;
+  $("#btn-undress").onclick = () => {
+    if (!Object.values(state.worn).some(Boolean)) { toast("Manken zaten boş."); return; }
+    const prev = { ...state.worn };
+    for (const k of Object.keys(state.worn)) state.worn[k] = null;
+    select(null);
+    renderAll();
+    persist();
+    toast("Her şey çıkarıldı.", 4000, {
+      label: "Geri al",
+      run: () => { state.worn = { ...state.worn, ...prev }; renderAll(); persist(); },
+    });
+  };
   $("#btn-save").onclick = () => saveLook().catch((e) => { console.error(e); toast("Kombin kaydedilemedi"); });
   $("#btn-download").onclick = () => exportPNG().catch((e) => { console.error(e); toast("PNG oluşturulamadı"); });
   renderAll();
