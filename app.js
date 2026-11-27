@@ -153,9 +153,9 @@ function drawCensor(ctx, img, dx, dy, dw, dh) {
     ctx.beginPath();
     ctx.ellipse((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, (r.x1 - r.x0) / 2, (r.y1 - r.y0) / 2, 0, 0, Math.PI * 2);
     ctx.clip();
-    ctx.filter = "blur(10px)";
+    ctx.filter = "blur(16px)";
     ctx.drawImage(img, dx, dy, dw, dh);
-    ctx.filter = "blur(10px)";
+    ctx.filter = "blur(16px)";
     ctx.drawImage(img, dx, dy, dw, dh);
     ctx.restore();
   }

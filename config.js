@@ -16,7 +16,7 @@ export const MANNEQUIN = {
       { x0: 135, y0: 595, x1: 280, y1: 735, coveredBy: "bottom" },
     ],
     back: [
-      { x0: 50,  y0: 610, x1: 355, y1: 900, coveredBy: "bottom" },
+      { x0: 45,  y0: 585, x1: 360, y1: 900, coveredBy: "bottom" },
     ],
   },
   zones: {
