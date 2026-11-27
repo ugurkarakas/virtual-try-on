@@ -72,6 +72,15 @@ function eye(cx, right) {
     <path d="M${o + 0.6 * k} ${y + 1.2} Q${cx} ${y + 5.4} ${i} ${y + 0.8}" fill="none" stroke="#5a3a2e" stroke-width=".55" stroke-opacity=".55"/>`;
 }
 
+// Gerçekçi oran (~165 cm / 54 kg, yaklaşık 7,5 baş boyu):
+// baş büyütülür, gövde hafifçe kısaltılıp dolgunlaştırılır. Ayak tabanı (y=876) sabit kalır.
+export const HEAD_T = { a: 1.26, d: 1.26, e: -52, f: -7.8 };      // x' = a*x + e, y' = d*y + f
+export const BODY_T = { a: 1.1, d: 0.9833, e: -20, f: 14.6 };
+const mat = (t) => `matrix(${t.a} 0 0 ${t.d} ${t.e} ${t.f})`;
+/** Eski (dönüşümsüz) koordinatlardaki bir kutuyu gövde oranına çevirir. */
+export const mapBodyBox = (z) => ({ ...z, x0: z.x0 * BODY_T.a + BODY_T.e, x1: z.x1 * BODY_T.a + BODY_T.e, y0: z.y0 * BODY_T.d + BODY_T.f, y1: z.y1 * BODY_T.d + BODY_T.f });
+export const mapHeadBox = (z) => ({ ...z, x0: z.x0 * HEAD_T.a + HEAD_T.e, x1: z.x1 * HEAD_T.a + HEAD_T.e, y0: z.y0 * HEAD_T.d + HEAD_T.f, y1: z.y1 * HEAD_T.d + HEAD_T.f });
+
 let n = 0;
 
 export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "none", color: "brown" }) {
@@ -87,7 +96,7 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     </linearGradient>`;
   const handPaths = (m) => [HAND_R.palm, HAND_R.thumb, ...HAND_R.fingers].map((d) => `<path d="${m ? mirror(d) : d}"/>`).join("");
   const body = `<path d="${ARM_R}"/><path d="${mirror(ARM_R)}"/><path d="${LEG_R}"/><path d="${mirror(LEG_R)}"/>
-    <path d="${NECK}"/><path d="${TORSO}"/><path d="${HEAD}"/>${handPaths(false)}${handPaths(true)}`;
+    <path d="${NECK}"/><path d="${TORSO}"/>${handPaths(false)}${handPaths(true)}`;
   const brow = (HAIR_COLORS[hair?.color] || HAIR_COLORS.brown).deep;
   const lip = { top: mix("#c25d63", s.deep, 0.18), bottom: mix("#d77a78", s.shade, 0.15), line: mix("#7a2f33", s.deep, 0.3) };
   const edge = `stroke="${s.deep}" stroke-opacity="0.28" stroke-width="0.8"`;
@@ -106,7 +115,7 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
   const fid = (b) => `${id}-b${String(b).replace(".", "_")}`;
   const soft = (b) => `filter="url(#${fid(b)})"`;
 
-  const front = `
+  const face = `
     <!-- yüz -->
     <ellipse cx="186" cy="85" rx="10" ry="6" fill="${s.deep}" opacity=".08" ${soft(2)}/>
     <ellipse cx="214" cy="85" rx="10" ry="6" fill="${s.deep}" opacity=".08" ${soft(2)}/>
@@ -127,7 +136,9 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <ellipse cx="200" cy="107.2" rx="2.4" ry=".6" fill="#fff" opacity=".25"/>
     <!-- allık -->
     <ellipse cx="181" cy="98" rx="8" ry="5" fill="#e88c86" opacity=".22" ${soft(3)}/>
-    <ellipse cx="219" cy="98" rx="8" ry="5" fill="#e88c86" opacity=".22" ${soft(3)}/>
+    <ellipse cx="219" cy="98" rx="8" ry="5" fill="#e88c86" opacity=".22" ${soft(3)}/>`;
+
+  const front = `
     <!-- köprücük kemikleri -->
     <path d="M160 178 Q180 186 196 181" fill="none" stroke="${s.deep}" stroke-opacity=".28" stroke-width="2.4" ${soft(2)}/>
     <path d="M240 178 Q220 186 204 181" fill="none" stroke="${s.deep}" stroke-opacity=".28" stroke-width="2.4" ${soft(2)}/>
@@ -202,35 +213,40 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
   <ellipse cx="200" cy="876" rx="48" ry="5" fill="#000" opacity=".18" ${soft(3)}/>
 
   ${hairBackSVG(view, hair.style, hair.color)}
-  <!-- gövde parçaları -->
-  <path d="${ARM_R}" fill="url(#${id}-arm)" ${edge}/>
-  <path d="${mirror(ARM_R)}" fill="url(#${id}-arm)" ${edge}/>
-  <path d="${LEG_R}" fill="url(#${id}-leg)" ${edge}/>
-  <path d="${mirror(LEG_R)}" fill="url(#${id}-leg)" ${edge}/>
-  <path d="${NECK}" fill="url(#${id}-torso)"/>
-  <path d="${TORSO}" fill="url(#${id}-torso)" ${edge}/>
-  <ellipse cx="166.5" cy="88" rx="4" ry="9" fill="${s.shade}"/>
-  <ellipse cx="233.5" cy="88" rx="4" ry="9" fill="${s.shade}"/>
-  <path d="${HEAD}" fill="url(#${id}-head)" ${edge}/>
-
-  <g clip-path="url(#${id}-clip)">
-    <!-- genel ışık (sol üstten) -->
-    <rect width="400" height="900" fill="url(#${id}-light)"/>
-    <!-- çene altı gölgesi -->
-    <ellipse cx="200" cy="130" rx="22" ry="9" fill="${s.deep}" opacity=".35" ${soft(4)}/>
-    <!-- kol-gövde ortam gölgesi -->
-    <path d="M270 200 C276 280 266 380 268 470" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="7" ${soft(4)}/>
-    <path d="M130 200 C124 280 134 380 132 470" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="7" ${soft(4)}/>
-    <!-- bacak arası -->
-    <path d="M200 500 L200 880" stroke="${s.deep}" stroke-opacity=".3" stroke-width="6" ${soft(4)}/>
-    <!-- omuz parlaklığı -->
-    <ellipse cx="262" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".5" ${soft(4)}/>
-    <ellipse cx="138" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".6" ${soft(4)}/>
-    ${view === "back" ? back : front}
+  <!-- gövde (oranlanmış) -->
+  <g transform="${mat(BODY_T)}">
+    <path d="${ARM_R}" fill="url(#${id}-arm)" ${edge}/>
+    <path d="${mirror(ARM_R)}" fill="url(#${id}-arm)" ${edge}/>
+    <path d="${LEG_R}" fill="url(#${id}-leg)" ${edge}/>
+    <path d="${mirror(LEG_R)}" fill="url(#${id}-leg)" ${edge}/>
+    <path d="${NECK}" fill="url(#${id}-torso)"/>
+    <path d="${TORSO}" fill="url(#${id}-torso)" ${edge}/>
+    <g clip-path="url(#${id}-clip)">
+      <!-- genel ışık (sol üstten) -->
+      <rect x="-100" width="600" height="900" fill="url(#${id}-light)"/>
+      <!-- çene altı gölgesi -->
+      <ellipse cx="200" cy="130" rx="22" ry="9" fill="${s.deep}" opacity=".35" ${soft(4)}/>
+      <!-- kol-gövde ortam gölgesi -->
+      <path d="M270 200 C276 280 266 380 268 470" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="7" ${soft(4)}/>
+      <path d="M130 200 C124 280 134 380 132 470" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="7" ${soft(4)}/>
+      <!-- bacak arası -->
+      <path d="M200 500 L200 880" stroke="${s.deep}" stroke-opacity=".3" stroke-width="6" ${soft(4)}/>
+      <!-- omuz parlaklığı -->
+      <ellipse cx="262" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".5" ${soft(4)}/>
+      <ellipse cx="138" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".6" ${soft(4)}/>
+      ${view === "back" ? back : front}
+    </g>
+    <!-- eller -->
+    ${hand(false)}${hand(true)}
   </g>
-  ${hairCrownSVG(view, hair.style, hair.color)}
-  <!-- eller -->
-  ${hand(false)}${hand(true)}`;
+  <!-- baş (oranlanmış) -->
+  <g transform="${mat(HEAD_T)}">
+    <ellipse cx="166.5" cy="88" rx="4" ry="9" fill="${s.shade}"/>
+    <ellipse cx="233.5" cy="88" rx="4" ry="9" fill="${s.shade}"/>
+    <path d="${HEAD}" fill="url(#${id}-head)" ${edge}/>
+    ${view === "back" ? "" : face}
+  </g>
+  ${hairCrownSVG(view, hair.style, hair.color)}`;
 }
 
 /* ---------------- saç ---------------- */
@@ -262,7 +278,11 @@ const strands = (c, lines) =>
     `<path d="${d}" stroke="${i % 3 === 0 ? c.light : c.deep}" stroke-opacity="${i % 3 === 0 ? 0.45 : 0.35}" stroke-width="${i % 3 === 0 ? 1.4 : 1.1}"/>`).join("")}</g>`;
 
 /** Mankenin arkasında kalan saç (gövdeden önce çizilir). */
-export function hairBackSVG(view, style, colorKey) {
+export function hairBackSVG(...args) {
+  const out = _hairBackSVG(...args);
+  return out ? `<g transform="${mat(HEAD_T)}">${out}</g>` : "";
+}
+function _hairBackSVG(view, style, colorKey) {
   if (style === "none" || view === "back") return "";
   const c = HAIR_COLORS[colorKey] || HAIR_COLORS.brown;
   const { id, defs } = hairDefs(c);
@@ -274,7 +294,11 @@ export function hairBackSVG(view, style, colorKey) {
 }
 
 /** Başın üstündeki saç (yüz çizgisi) — mankenin parçası, kıyafetlerin altında. */
-export function hairCrownSVG(view, style, colorKey) {
+export function hairCrownSVG(...args) {
+  const out = _hairCrownSVG(...args);
+  return out ? `<g transform="${mat(HEAD_T)}">${out}</g>` : "";
+}
+function _hairCrownSVG(view, style, colorKey) {
   if (style === "none") return "";
   const c = HAIR_COLORS[colorKey] || HAIR_COLORS.brown;
   const { id, defs } = hairDefs(c);
@@ -287,7 +311,11 @@ export function hairCrownSVG(view, style, colorKey) {
 }
 
 /** Kıyafetlerin üstüne düşen saç (ayrı katman). */
-export function hairFrontSVG(view, style, colorKey) {
+export function hairFrontSVG(...args) {
+  const out = _hairFrontSVG(...args);
+  return out ? `<g transform="${mat(HEAD_T)}">${out}</g>` : "";
+}
+function _hairFrontSVG(view, style, colorKey) {
   if (style === "none") return "";
   const c = HAIR_COLORS[colorKey] || HAIR_COLORS.brown;
   const { id, defs } = hairDefs(c);

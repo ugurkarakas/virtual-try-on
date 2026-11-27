@@ -33,6 +33,7 @@ export const MANNEQUIN = {
 
 // Kodla çizilmiş SVG mankenin yerleşim bölgeleri (400x900 koordinatları).
 // anchor: "top" => görselin üst kenarı y0'a oturur, "bottom" => alt kenarı y1'e oturur.
+// Bölgeler eski (dönüşümsüz) çizim koordinatlarında yazılır; app.js gövde/baş oranına çevirir.
 export const ZONES = {
   hat:    { x0: 135, y0: 4,   x1: 265, y1: 74,  anchor: "bottom" },
   top:    { x0: 84,  y0: 150, x1: 316, y1: 480, anchor: "top" },

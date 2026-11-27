@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES } from "./config.js?v=20261127141252";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS } from "./mannequin.js?v=20261127141252";
-import { DEMO_ITEMS } from "./demo.js?v=20261127141252";
-import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127141252";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127141252";
-import { saveState, loadState } from "./storage.js?v=20261127141252";
+import { MANNEQUIN, ZONES } from "./config.js?v=20261127141440";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127141440";
+import { DEMO_ITEMS } from "./demo.js?v=20261127141440";
+import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127141440";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127141440";
+import { saveState, loadState } from "./storage.js?v=20261127141440";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -70,15 +70,19 @@ const CFG_ID = "cfg";
 const defaultMannequin = () => (MANNEQUIN.front && MANNEQUIN.isDefault ? CFG_ID : SVG_ID);
 const mannequinKey = () => state.activeMannequin || defaultMannequin();
 const usingConfigMannequin = () => mannequinKey() === CFG_ID && !!MANNEQUIN.front;
-const zonesNow = () => (usingConfigMannequin() && MANNEQUIN.zones) || ZONES;
+// Çizim manken oranlandığı için bölgeleri ona göre çevir (şapka başa, diğerleri gövdeye göre)
+const SVG_ZONES = Object.fromEntries(Object.entries(ZONES).map(([k, z]) => [k, k === "hat" ? mapHeadBox(z) : mapBodyBox(z)]));
+const zonesNow = () => (usingConfigMannequin() && MANNEQUIN.zones) || (mannequinKey() === SVG_ID ? SVG_ZONES : ZONES);
 const fitNow = () => (usingConfigMannequin() ? MANNEQUIN.fit || "contain" : "contain");
-const tfKey = (view = state.view) => `${mannequinKey()}:${view}`;
+const GEOM = 2; // manken oranı değişince eski yerleşimler yeniden hesaplansın
+const tfKey = (view = state.view) => `${mannequinKey()}${mannequinKey() === SVG_ID ? "@" + GEOM : ""}:${view}`;
 
 function fitTf(item, view) {
   const img = imgFor(item, view);
   const lay = item.cat === "shoes" ? item.shoe?.layout : null;
   const key = lay === "pair" ? "shoesSide" : lay === "pairTop" ? "shoesTop" : item.cat;
-  const z = zonesNow()[key] || ZONES[key] || ZONES[item.cat];
+  const zs = zonesNow();
+  const z = zs[key] || zs[item.cat];
   const zw = z.x1 - z.x0;
   const zh = z.y1 - z.y0;
   const s = Math.min(zw / img.w, zh / img.h);
