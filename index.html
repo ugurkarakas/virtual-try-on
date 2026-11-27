@@ -8,21 +8,28 @@
   <meta name="description" content="Şapka, üst, alt ve ayakkabı görsellerini yükle, manken üzerinde kombinini oluştur. Tamamen tarayıcıda çalışır." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261127141440" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261127141918" />
 </head>
 <body>
   <div class="page-bg" id="page-bg" aria-hidden="true"></div>
   <header class="topbar">
-    <div class="brand">
-      <h1>Ebrulimin Kombini</h1>
-    </div>
+    <a class="brand" href="./" aria-label="Ebrulimin Kombini ana sayfa">
+      <span class="monogram" aria-hidden="true">E</span>
+      <span class="wordmark">
+        <span class="wm-title"><em>Ebrulimin</em> Kombini</span>
+        <span class="wm-sub">Sanal kabin</span>
+      </span>
+    </a>
     <div class="topbar-actions">
       <button class="btn ghost hide-sm" id="btn-demo" type="button">Örnekler</button>
-      <button class="btn ghost" id="btn-download" type="button" aria-label="PNG indir">
-        <span aria-hidden="true">⇩</span><span class="hide-sm">PNG</span>
+      <button class="icon-round" id="btn-download" type="button" aria-label="PNG indir" title="PNG indir">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg>
       </button>
-      <button class="btn primary" id="btn-save" type="button">Kaydet</button>
+      <button class="btn primary save-btn" id="btn-save" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>
+        Kaydet
+      </button>
     </div>
   </header>
 
@@ -34,7 +41,9 @@
         <button role="tab" class="seg" data-view="back" aria-selected="false">Arka görünüm</button>
       </div>
 
+      <div class="scene-caption" id="scene-caption" hidden></div>
       <div class="stage" id="stage" tabindex="0" aria-label="Manken sahnesi">
+        <div class="spotlight" id="spotlight" aria-hidden="true"></div>
         <svg class="mannequin" id="mannequin" viewBox="0 0 400 900" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
         <img class="mannequin custom" id="mannequin-img" alt="" crossorigin="anonymous" hidden />
         <div class="censor-layer" id="censor-layer" aria-hidden="true"></div>
@@ -122,6 +131,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="drop-hint" id="drop-hint">Bırak, dolaba ekleyelim</div>
 
-  <script type="module" src="app.js?v=20261127141440"></script>
+  <script type="module" src="app.js?v=20261127141918"></script>
 </body>
 </html>

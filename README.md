@@ -13,8 +13,8 @@ Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir
 - **Dolap:** Her kategoride birden fazla ürün. Dokununca giyer, tekrar dokununca çıkarır.
 - **Mobil uyumlu:** Tek parmakla sürükle, iki parmakla büyüt/döndür. Hızlı ayar butonları ve ince ayar sürgüleri var.
 - **Masaüstü:** Sürükle-bırak ile yükleme, tekerlekle boyut, ok tuşlarıyla kaydırma.
-- **Saç:** Çizim mankende uzun saç (varsayılan), topuz ya da saçsız; siyah, kahve, kumral, sarı, kızıl. Önden tutamlar kıyafetin üstüne, şapkanın altına düşer; arkada saç sırtı örter.
-- **Fon:** tüm sayfayı kaplayan, kodla çizilmiş plaj (varsayılan), stüdyo ya da düz renk.
+- **Saç:** Çizim mankende köprücük boyu katlı saç (varsayılan), topuz ya da saçsız; siyah, kahve, kumral, sarı, kızıl. Önden tutamlar kıyafetin üstüne, şapkanın altına düşer; arkada saç sırtı örter.
+- **Fon:** tüm sayfayı kaplayan, kodla çizilmiş bulanık Paris sahnesi (varsayılan; “İstanbul ✈ Paris” yazısıyla), plaj, stüdyo ya da düz renk. Manken sahne ışığıyla öne çıkar.
 - **Üstü içine sok**, manken tonu, kendi manken görselini yükleme.
 - **Kombinlerim:** “Kaydet” ile kombin koleksiyona eklenir; dokununca tekrar mankene giydirilir, ⇩ ile indirilir. Sen silmedikçe kalır.
 - **Mankenlerim:** Kendi manken fotoğraflarını dosyadan ya da **bağlantıdan (URL)** ön + arka olarak koleksiyona ekle, aralarında geçiş yap. Dolabı boşaltmak koleksiyonları silmez.

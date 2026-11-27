@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES } from "./config.js?v=20261127141440";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127141440";
-import { DEMO_ITEMS } from "./demo.js?v=20261127141440";
-import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127141440";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127141440";
-import { saveState, loadState } from "./storage.js?v=20261127141440";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127141918";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127141918";
+import { DEMO_ITEMS } from "./demo.js?v=20261127141918";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127141918";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127141918";
+import { saveState, loadState } from "./storage.js?v=20261127141918";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -26,7 +26,8 @@ const state = {
   skin: "sand",
   hair: { style: "long", color: "brown" },
   bg: "#f3eee8",
-  backdrop: "beach",
+  backdrop: "paris",
+  backdropChosen: false,
   tuck: false,
   bgMode: "auto",
   tol: 40,
@@ -137,8 +138,15 @@ function renderMannequin() {
   stage.style.backgroundColor = state.bg;
   stage.style.backgroundImage = "none";
   const bd = backdropDataURL(state.backdrop, true);
-  $("#page-bg").style.backgroundImage = bd ? `url("${bd}")` : "none";
+  const pbg = $("#page-bg");
+  pbg.style.backgroundImage = bd ? `url("${bd}")` : "none";
+  pbg.style.backgroundSize = backdropSize(state.backdrop);
+  pbg.style.backgroundPosition = "center bottom";
   document.body.classList.toggle("has-backdrop", !!bd);
+  document.body.classList.toggle("backdrop-paris", state.backdrop === "paris");
+  const cap = $("#scene-caption");
+  cap.textContent = SCENE_CAPTION[state.backdrop] || "";
+  cap.hidden = !cap.textContent;
 }
 
 /* ---------------- saç (kıyafetlerin üstüne düşen kısım) ---------------- */
@@ -925,7 +933,7 @@ function syncSettings() {
     el.type = "button";
     el.className = "chip" + (state.backdrop === key ? " active" : "");
     el.textContent = b.label;
-    el.onclick = () => { state.backdrop = key; renderMannequin(); syncSettings(); persist(); };
+    el.onclick = () => { state.backdrop = key; state.backdropChosen = true; renderMannequin(); syncSettings(); persist(); };
     bds.appendChild(el);
   }
   $("#tuck").checked = state.tuck;
@@ -1026,15 +1034,53 @@ function dedupeDemos() {
 /* ---------------- dışa aktar ---------------- */
 async function renderCanvas() {
   const S = 2;
+  const caption = SCENE_CAPTION[state.backdrop] || "";
+  const CAP = caption ? 64 : 0; // yazı için üst bant
   const c = document.createElement("canvas");
   c.width = VB_W * S;
-  c.height = VB_H * S;
+  c.height = (VB_H + CAP) * S;
   const ctx = c.getContext("2d");
   ctx.scale(S, S);
   ctx.fillStyle = state.bg;
-  ctx.fillRect(0, 0, VB_W, VB_H);
+  ctx.fillRect(0, 0, VB_W, VB_H + CAP);
   const bd = backdropDataURL(state.backdrop);
-  if (bd) ctx.drawImage(await loadImage(bd), 0, 0, VB_W, VB_H);
+  if (bd) {
+    const bimg = await loadImage(bd);
+    const TH = VB_H + CAP;
+    if (state.backdrop === "paris") {
+      // cover: 1200x900 sahneyi 400x(900+bant)'a ortadan kırp
+      const sc = Math.max(VB_W / bimg.naturalWidth, TH / bimg.naturalHeight);
+      const w = bimg.naturalWidth * sc, h = bimg.naturalHeight * sc;
+      ctx.drawImage(bimg, (VB_W - w) / 2, TH - h, w, h);
+      const v = ctx.createRadialGradient(200, CAP + 430, 120, 200, CAP + 430, 580);
+      v.addColorStop(0, "rgba(26,16,14,0)"); v.addColorStop(1, "rgba(26,16,14,.38)");
+      ctx.fillStyle = v; ctx.fillRect(0, 0, VB_W, TH);
+    } else {
+      ctx.drawImage(bimg, 0, 0, VB_W, TH);
+    }
+    if (caption) {
+      await document.fonts?.ready;
+      ctx.save();
+      ctx.font = '600 26px "Fraunces", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#fff";
+      ctx.shadowColor = "rgba(40,24,20,.5)";
+      ctx.shadowBlur = 12;
+      ctx.fillText(caption, VB_W / 2, CAP / 2 + 6);
+      ctx.restore();
+    }
+    ctx.translate(0, CAP); // bundan sonrası sahne koordinatlarında
+    // sahne ışığı
+    const ell = (cx, cy, rx, ry, a) => {
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(255,248,238,${a})`); g.addColorStop(1, "rgba(255,248,238,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    };
+    ell(200, 450, 232, 450, 0.42);
+    ell(200, 877, 176, 40, 0.75);
+  }
 
   const custom = mannequinSrc();
   let m = null;
@@ -1078,6 +1124,7 @@ async function renderCanvas() {
     ctx.restore();
   }
   if (!hairDrawn) await drawHair();
+
   return c;
 }
 
@@ -1135,6 +1182,7 @@ async function init() {
       delete saved.customMannequin;
       Object.assign(state, saved, { selected: null });
       state.mannequins ||= [];
+      if (!saved.backdropChosen) state.backdrop = "paris";
       state.looks ||= [];
       if (old && (old.front || old.back)) {
         const m = { id: uid(), name: `Manken ${state.mannequins.length + 1}`, front: old.front || old.back, back: old.front ? old.back : null };
