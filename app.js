@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES } from "./config.js?v=20261127140004";
-import { mannequinSVG, SKINS } from "./mannequin.js?v=20261127140004";
-import { DEMO_ITEMS } from "./demo.js?v=20261127140004";
-import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127140004";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127140004";
-import { saveState, loadState } from "./storage.js?v=20261127140004";
+import { MANNEQUIN, ZONES } from "./config.js?v=20261127140639";
+import { mannequinSVG, SKINS } from "./mannequin.js?v=20261127140639";
+import { DEMO_ITEMS } from "./demo.js?v=20261127140639";
+import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127140639";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127140639";
+import { saveState, loadState } from "./storage.js?v=20261127140639";
 
 const VB_W = 400;
 const VB_H = 900;
