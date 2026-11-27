@@ -1,0 +1,53 @@
+# Kombinini Yarat — Sanal Kabin
+
+Şapka, üst, alt ve ayakkabı görsellerini yükle; kadın manken üzerinde kombinini oluştur.
+Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir yere yüklenmez.
+
+## Özellikler
+
+- **Otomatik arka plan silme:** Yüklenen ürün fotoğrafının beyaz/düz arka planı silinir, ürün kırpılır ve mankenin doğru bölgesine (baş, gövde, bel–bacak, ayak) oturtulur.
+  - *Hızlı* mod: kenarlardan başlayan flood-fill. Sadece kenara bağlı fon silinir, beyaz ürünler korunur.
+  - *Yapay zekâ* modu: karışık arka planlar için `@imgly/background-removal`, tarayıcıda çalışır.
+  - Şeffaf PNG'ler olduğu gibi kullanılır.
+- **Ön / arka görünüm:** Her ürüne isteğe bağlı arka görsel eklenebilir.
+- **Dolap:** Her kategoride birden fazla ürün. Dokununca giyer, tekrar dokununca çıkarır.
+- **Mobil uyumlu:** Tek parmakla sürükle, iki parmakla büyüt/döndür. Hızlı ayar butonları ve ince ayar sürgüleri var.
+- **Masaüstü:** Sürükle-bırak ile yükleme, tekerlekle boyut, ok tuşlarıyla kaydırma.
+- **Üstü içine sok**, manken tonu, fon rengi, kendi manken görselini yükleme.
+- **PNG kaydet:** Mobilde paylaşım menüsü, masaüstünde indirme.
+- Dolap, tarayıcının IndexedDB'sinde saklanır; sayfa yenilense de kaybolmaz.
+
+## Çalıştırma
+
+Derleme adımı yok. Statik bir sunucu yeterli:
+
+```bash
+npx serve .
+# ya da
+python3 -m http.server 8080
+```
+
+> `file://` ile açınca ES modülleri yüklenmez, mutlaka bir sunucu üzerinden aç.
+
+## GitHub Pages
+
+Repo → **Settings → Pages → Build and deployment → Source: Deploy from a branch → `main` / `(root)`**.
+Birkaç dakika sonra `https://<kullanıcı>.github.io/virtual-try-on/` adresinde yayında olur.
+
+## Kendi mankenini kullanmak
+
+`config.js` içinde `MANNEQUIN.front` / `MANNEQUIN.back` alanlarına kullanım hakkına sahip olduğun bir görselin yolunu yaz (4:9 oran önerilir).
+Kıyafetlerin ilk yerleşim kutuları `ZONES` içinde, 400×900 koordinatlarına göre tanımlı.
+
+## Dosyalar
+
+| Dosya | İçerik |
+| --- | --- |
+| `index.html` | Arayüz |
+| `style.css` | Mobil öncelikli stiller |
+| `app.js` | Durum, dolap, sahne etkileşimleri, dışa aktarma |
+| `imaging.js` | Küçültme, arka plan silme, kırpma |
+| `mannequin.js` | SVG manken |
+| `demo.js` | Örnek ürünler |
+| `storage.js` | IndexedDB kalıcılığı |
+| `config.js` | Manken görseli ve yerleşim bölgeleri |

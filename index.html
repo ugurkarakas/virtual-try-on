@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fbf8f4" />
+  <title>Kombinini Yarat — Sanal Kabin</title>
+  <meta name="description" content="Şapka, üst, alt ve ayakkabı görsellerini yükle, manken üzerinde kombinini oluştur. Tamamen tarayıcıda çalışır." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◐</span>
+      <h1>Kombinini Yarat</h1>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn ghost hide-sm" id="btn-demo" type="button">Örnekler</button>
+      <button class="btn primary" id="btn-download" type="button">
+        <span class="hide-sm">PNG indir</span><span class="show-sm">Kaydet</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app">
+    <!-- Sahne -->
+    <section class="stage-area">
+      <div class="view-toggle" role="tablist" aria-label="Görünüm">
+        <button role="tab" class="seg active" data-view="front" aria-selected="true">Ön görünüm</button>
+        <button role="tab" class="seg" data-view="back" aria-selected="false">Arka görünüm</button>
+      </div>
+
+      <div class="stage" id="stage" tabindex="0" aria-label="Manken sahnesi">
+        <svg class="mannequin" id="mannequin" viewBox="0 0 400 900" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+        <img class="mannequin custom" id="mannequin-img" alt="" hidden />
+        <div class="layers" id="layers"></div>
+        <div class="stage-empty" id="stage-empty">Aşağıdan bir ürün seç ya da görsel yükle</div>
+      </div>
+    </section>
+
+    <!-- Alt sayfa / sağ panel -->
+    <section class="sheet" id="sheet">
+      <!-- Seçili parça ayarları -->
+      <div class="adjust" id="adjust" hidden>
+        <div class="adjust-head">
+          <strong id="adj-title">Parça</strong>
+          <div class="adjust-head-actions">
+            <button class="chip" id="adj-more" type="button" aria-expanded="false">İnce ayar</button>
+            <button class="chip dark" id="adj-done" type="button">Bitti</button>
+          </div>
+        </div>
+        <div class="adj-quick">
+          <button class="icon-btn" data-act="smaller" aria-label="Küçült">−</button>
+          <button class="icon-btn" data-act="bigger" aria-label="Büyüt">+</button>
+          <button class="icon-btn" data-act="up" aria-label="Yukarı">↑</button>
+          <button class="icon-btn" data-act="down" aria-label="Aşağı">↓</button>
+          <button class="icon-btn" data-act="left" aria-label="Sola">←</button>
+          <button class="icon-btn" data-act="right" aria-label="Sağa">→</button>
+          <button class="icon-btn" data-act="flip" aria-label="Aynala">⇋</button>
+        </div>
+        <div class="adj-fine" id="adj-fine" hidden>
+          <label class="range">Boyut <span id="v-scale"></span><input type="range" id="c-scale" min="30" max="220" /></label>
+          <label class="range">Genişlik <span id="v-sx"></span><input type="range" id="c-sx" min="50" max="160" /></label>
+          <label class="range">Yükseklik <span id="v-sy"></span><input type="range" id="c-sy" min="50" max="160" /></label>
+          <label class="range">Döndür <span id="v-rot"></span><input type="range" id="c-rot" min="-45" max="45" /></label>
+          <label class="range">Opaklık <span id="v-op"></span><input type="range" id="c-op" min="20" max="100" /></label>
+          <div class="row">
+            <label class="btn ghost small file-btn">Arka görsel <input type="file" accept="image/*" id="c-back" /></label>
+            <button class="btn ghost small" id="c-reprocess" type="button">Arka planı tekrar sil</button>
+            <button class="btn ghost small" id="c-reset" type="button">Sıfırla</button>
+            <button class="btn danger small" id="c-remove" type="button">Çıkar</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Kategoriler"></nav>
+
+      <div class="tab-body">
+        <div class="grid" id="grid"></div>
+
+        <div class="settings" id="settings" hidden>
+          <div class="group">
+            <h3>Arka plan silme</h3>
+            <label class="radio"><input type="radio" name="bgmode" value="auto" /> <span><b>Hızlı</b> — düz renkli arka planlar için</span></label>
+            <label class="radio"><input type="radio" name="bgmode" value="ai" /> <span><b>Yapay zekâ</b> — karışık arka planlar için, ilk kullanımda ~40 MB model indirir</span></label>
+            <label class="radio"><input type="radio" name="bgmode" value="none" /> <span><b>Silme</b> — görsel zaten şeffaf PNG ise</span></label>
+            <label class="range">Tolerans <span id="tol-val"></span><input type="range" id="tolerance" min="5" max="120" /></label>
+          </div>
+          <div class="group">
+            <h3>Manken</h3>
+            <div class="swatches" id="swatches"></div>
+            <label class="inline">Fon rengi <input type="color" id="bg" /></label>
+            <label class="check"><input type="checkbox" id="tuck" /> Üstü pantolonun içine sok</label>
+            <div class="row">
+              <label class="btn ghost small file-btn">Kendi manken (ön) <input type="file" accept="image/*" id="m-front" /></label>
+              <label class="btn ghost small file-btn">Kendi manken (arka) <input type="file" accept="image/*" id="m-back" /></label>
+              <button class="btn ghost small" id="m-reset" type="button">Varsayılan manken</button>
+            </div>
+            <p class="hint">Kendi manken görselini kullanacaksan 4:9 oranında, arka planı düz, tam boy bir fotoğraf seç.</p>
+          </div>
+          <div class="group">
+            <h3>Dolap</h3>
+            <div class="row">
+              <button class="btn ghost small" id="btn-demo-2" type="button">Örnek ürünleri ekle</button>
+              <button class="btn danger small" id="btn-clear" type="button">Her şeyi sil</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="drop-hint" id="drop-hint">Bırak, dolaba ekleyelim</div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

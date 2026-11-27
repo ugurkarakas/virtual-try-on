@@ -1,0 +1,729 @@
+import { MANNEQUIN, ZONES } from "./config.js";
+import { mannequinSVG, SKINS } from "./mannequin.js";
+import { DEMO_ITEMS } from "./demo.js";
+import { processImage, readFileAsDataURL, loadImage } from "./imaging.js";
+import { saveState, loadState, clearState } from "./storage.js";
+
+const VB_W = 400;
+const VB_H = 900;
+
+const CATS = {
+  hat:    { label: "Şapka",    z: 40 },
+  top:    { label: "Üst",      z: 30 },
+  bottom: { label: "Alt",      z: 20 },
+  shoes:  { label: "Ayakkabı", z: 10 },
+};
+const TAB_ORDER = ["hat", "top", "bottom", "shoes", "settings"];
+
+const state = {
+  items: [],               // {id, cat, name, front:{src,w,h,orig}, back:null|{...}, tf:{front, back}}
+  worn: { hat: null, top: null, bottom: null, shoes: null },
+  view: "front",
+  tab: "top",
+  selected: null,          // kategori anahtarı
+  skin: "sand",
+  bg: "#f3eee8",
+  tuck: false,
+  bgMode: "auto",
+  tol: 40,
+  customMannequin: { front: null, back: null },
+};
+
+/* ---------------- yardımcılar ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+let toastTimer;
+function toast(msg, ms = 2400) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+let saveTimer;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const { selected, tab, ...rest } = state;
+    saveState(rest).catch(() => {});
+  }, 400);
+}
+
+const itemById = (id) => state.items.find((i) => i.id === id);
+const imgFor = (item, view) => (view === "back" && item.back ? item.back : item.front);
+
+function fitTf(item, view) {
+  const img = imgFor(item, view);
+  const z = ZONES[item.cat];
+  const zw = z.x1 - z.x0;
+  const zh = z.y1 - z.y0;
+  const s = Math.min(zw / img.w, zh / img.h);
+  const bw = img.w * s;
+  const bh = img.h * s;
+  const x = (z.x0 + z.x1) / 2;
+  const y = z.anchor === "bottom" ? z.y1 - bh / 2 : z.y0 + bh / 2;
+  return { x, y, bw, bh, scale: 1, sx: 1, sy: 1, rot: 0, flip: 1, op: 1 };
+}
+
+function tfFor(item, view = state.view) {
+  if (!item.tf) item.tf = {};
+  if (!item.tf[view]) item.tf[view] = fitTf(item, view);
+  return item.tf[view];
+}
+
+function zFor(cat) {
+  if (state.tuck && cat === "top") return CATS.bottom.z;
+  if (state.tuck && cat === "bottom") return CATS.top.z;
+  return CATS[cat].z;
+}
+
+/* ---------------- manken ---------------- */
+function renderMannequin() {
+  const custom = state.customMannequin[state.view] || MANNEQUIN[state.view];
+  const svg = $("#mannequin");
+  const img = $("#mannequin-img");
+  if (custom) {
+    img.src = custom;
+    img.hidden = false;
+    svg.style.display = "none";
+  } else {
+    img.hidden = true;
+    img.removeAttribute("src");
+    svg.style.display = "";
+    svg.innerHTML = mannequinSVG(state.view, state.skin);
+  }
+  $("#stage").style.background = state.bg;
+}
+
+/* ---------------- katmanlar ---------------- */
+const layerEls = {};
+
+function layerStyle(el, item) {
+  const t = tfFor(item);
+  const w = t.bw * t.scale;
+  const h = t.bh * t.scale;
+  el.style.left = ((t.x - w / 2) / VB_W) * 100 + "%";
+  el.style.top = ((t.y - h / 2) / VB_H) * 100 + "%";
+  el.style.width = (w / VB_W) * 100 + "%";
+  el.style.height = (h / VB_H) * 100 + "%";
+  el.style.transform = `rotate(${t.rot}deg) scale(${t.flip * t.sx}, ${t.sy})`;
+  el.style.opacity = t.op;
+}
+
+function renderLayers() {
+  const root = $("#layers");
+  root.innerHTML = "";
+  for (const k of Object.keys(layerEls)) delete layerEls[k];
+  let any = false;
+  for (const cat of Object.keys(CATS)) {
+    const item = itemById(state.worn[cat]);
+    if (!item) continue;
+    any = true;
+    const el = document.createElement("img");
+    el.className = "layer" + (state.selected === cat ? " selected" : "");
+    el.src = imgFor(item, state.view).src;
+    el.alt = CATS[cat].label;
+    el.draggable = false;
+    el.dataset.cat = cat;
+    el.style.zIndex = zFor(cat);
+    layerStyle(el, item);
+    root.appendChild(el);
+    layerEls[cat] = el;
+  }
+  $("#stage-empty").hidden = any;
+}
+
+function updateLayer(cat) {
+  const el = layerEls[cat];
+  const item = itemById(state.worn[cat]);
+  if (el && item) layerStyle(el, item);
+}
+
+/* ---------------- sekmeler & dolap ---------------- */
+function renderTabs() {
+  const nav = $("#tabs");
+  nav.innerHTML = "";
+  for (const key of TAB_ORDER) {
+    const b = document.createElement("button");
+    b.className = "tab" + (state.tab === key ? " active" : "");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", state.tab === key);
+    if (key === "settings") {
+      b.textContent = "Ayarlar";
+    } else {
+      const n = state.items.filter((i) => i.cat === key).length;
+      b.innerHTML = `${CATS[key].label}${n ? ` <span class="count">${n}</span>` : ""}${state.worn[key] ? '<span class="dot" aria-label="giyili"></span>' : ""}`;
+    }
+    b.onclick = () => { state.tab = key; renderTabs(); renderGrid(); };
+    nav.appendChild(b);
+  }
+}
+
+const busyTiles = new Map(); // tempId -> {cat, msg}
+
+function renderGrid() {
+  const grid = $("#grid");
+  const settings = $("#settings");
+  if (state.tab === "settings") {
+    grid.hidden = true;
+    settings.hidden = false;
+    syncSettings();
+    return;
+  }
+  grid.hidden = false;
+  settings.hidden = true;
+  grid.innerHTML = "";
+
+  const cat = state.tab;
+  const add = document.createElement("label");
+  add.className = "tile add";
+  add.innerHTML = `<span class="plus">+</span><span>${CATS[cat].label} yükle</span><input type="file" accept="image/*" multiple />`;
+  add.querySelector("input").onchange = (e) => {
+    addFiles([...e.target.files], cat);
+    e.target.value = "";
+  };
+  grid.appendChild(add);
+
+  for (const [tid, b] of busyTiles) {
+    if (b.cat !== cat) continue;
+    const t = document.createElement("div");
+    t.className = "tile";
+    t.innerHTML = `<div class="busy" data-busy="${tid}">${b.msg}</div>`;
+    grid.appendChild(t);
+  }
+
+  const list = state.items.filter((i) => i.cat === cat);
+  for (const item of list) {
+    const worn = state.worn[cat] === item.id;
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "tile" + (worn ? " worn" : "");
+    t.setAttribute("aria-pressed", worn);
+    t.setAttribute("aria-label", `${item.name}${worn ? " (giyili)" : ""}`);
+    t.innerHTML = `<img src="${imgFor(item, state.view).src}" alt="" />
+      ${worn ? '<span class="badge">Giyili</span>' : ""}
+      ${item.back ? '<span class="back-badge">ön + arka</span>' : ""}
+      <span class="del" role="button" aria-label="Dolaptan sil">×</span>`;
+    t.onclick = (e) => {
+      if (e.target.closest(".del")) { deleteItem(item.id); return; }
+      toggleWear(item);
+    };
+    grid.appendChild(t);
+  }
+  if (!list.length && ![...busyTiles.values()].some((b) => b.cat === cat)) {
+    const p = document.createElement("p");
+    p.className = "empty-note";
+    p.textContent = "Henüz ürün yok. Ürün fotoğrafı yükle ya da üstteki “Örnekler” ile dene.";
+    grid.appendChild(p);
+  }
+}
+
+function setBusy(tid, msg) {
+  const b = busyTiles.get(tid);
+  if (!b) return;
+  b.msg = msg;
+  const el = document.querySelector(`[data-busy="${tid}"]`);
+  if (el) el.textContent = msg;
+}
+
+function toggleWear(item) {
+  if (state.worn[item.cat] === item.id) {
+    if (state.selected === item.cat) {
+      state.worn[item.cat] = null;
+      select(null);
+    } else {
+      select(item.cat);
+    }
+  } else {
+    state.worn[item.cat] = item.id;
+    state.selected = item.cat;
+  }
+  renderAll();
+  persist();
+}
+
+function deleteItem(id) {
+  const item = itemById(id);
+  if (!item) return;
+  state.items = state.items.filter((i) => i.id !== id);
+  if (state.worn[item.cat] === id) {
+    state.worn[item.cat] = null;
+    if (state.selected === item.cat) state.selected = null;
+  }
+  renderAll();
+  persist();
+}
+
+/* ---------------- yükleme ---------------- */
+async function addFiles(files, cat) {
+  const imgs = files.filter((f) => f.type.startsWith("image/"));
+  if (!imgs.length) return;
+  for (const file of imgs) {
+    const tid = uid();
+    busyTiles.set(tid, { cat, msg: "Hazırlanıyor…" });
+    renderGrid();
+    try {
+      const orig = await readFileAsDataURL(file);
+      const res = await processImage(orig, {
+        mode: state.bgMode, tol: state.tol,
+        onProgress: (m) => setBusy(tid, m),
+      });
+      if (res.fallback) toast("Yapay zekâ modeli yüklenemedi, hızlı yöntem kullanıldı.");
+      const item = {
+        id: uid(), cat,
+        name: file.name.replace(/\.[^.]+$/, "").slice(0, 40) || CATS[cat].label,
+        front: { src: res.src, w: res.w, h: res.h, orig: res.orig },
+        back: null, tf: {},
+      };
+      state.items.push(item);
+      state.worn[cat] = item.id;
+      state.selected = cat;
+    } catch (err) {
+      console.error(err);
+      toast(err.message || "Görsel işlenemedi");
+    } finally {
+      busyTiles.delete(tid);
+      renderAll();
+      persist();
+    }
+  }
+}
+
+async function setBackImage(file) {
+  const item = itemById(state.worn[state.selected]);
+  if (!item || !file) return;
+  toast("Arka görsel işleniyor…", 6000);
+  try {
+    const orig = await readFileAsDataURL(file);
+    const res = await processImage(orig, { mode: state.bgMode, tol: state.tol });
+    item.back = { src: res.src, w: res.w, h: res.h, orig: res.orig };
+    item.tf.back = null;
+    state.view = "back";
+    syncView();
+    renderAll();
+    persist();
+    toast("Arka görsel eklendi, arka görünüme geçildi.");
+  } catch (err) {
+    toast(err.message || "Görsel işlenemedi");
+  }
+}
+
+async function reprocessSelected() {
+  const item = itemById(state.worn[state.selected]);
+  if (!item) return;
+  const slotKey = state.view === "back" && item.back ? "back" : "front";
+  const slot = item[slotKey];
+  if (!slot.orig) { toast("Bu ürün için orijinal görsel yok."); return; }
+  toast("Arka plan yeniden siliniyor…", 6000);
+  try {
+    const res = await processImage(slot.orig, { mode: state.bgMode, tol: state.tol });
+    item[slotKey] = { src: res.src, w: res.w, h: res.h, orig: slot.orig };
+    item.tf[state.view] = null;
+    renderAll();
+    persist();
+    toast(`Tamam (tolerans ${state.tol}).`);
+  } catch (err) {
+    toast(err.message || "İşlem başarısız");
+  }
+}
+
+/* ---------------- seçim & ayar paneli ---------------- */
+function select(cat) {
+  state.selected = cat && state.worn[cat] ? cat : null;
+  for (const [c, el] of Object.entries(layerEls)) el.classList.toggle("selected", c === state.selected);
+  renderAdjust();
+}
+
+function renderAdjust() {
+  const panel = $("#adjust");
+  const item = state.selected && itemById(state.worn[state.selected]);
+  if (!item) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $("#adj-title").textContent = `${CATS[item.cat].label} · ${state.view === "back" ? "arka" : "ön"}`;
+  const t = tfFor(item);
+  const set = (id, v, label) => { $(id).value = v; $(id.replace("#c-", "#v-")).textContent = label; };
+  set("#c-scale", Math.round(t.scale * 100), Math.round(t.scale * 100) + "%");
+  set("#c-sx", Math.round(t.sx * 100), Math.round(t.sx * 100) + "%");
+  set("#c-sy", Math.round(t.sy * 100), Math.round(t.sy * 100) + "%");
+  set("#c-rot", Math.round(t.rot), Math.round(t.rot) + "°");
+  set("#c-op", Math.round(t.op * 100), Math.round(t.op * 100) + "%");
+}
+
+function selTf() {
+  const item = state.selected && itemById(state.worn[state.selected]);
+  return item ? tfFor(item) : null;
+}
+
+function bindAdjust() {
+  const map = { "#c-scale": ["scale", 100], "#c-sx": ["sx", 100], "#c-sy": ["sy", 100], "#c-rot": ["rot", 1], "#c-op": ["op", 100] };
+  for (const [id, [key, div]] of Object.entries(map)) {
+    $(id).addEventListener("input", (e) => {
+      const t = selTf();
+      if (!t) return;
+      t[key] = +e.target.value / div;
+      updateLayer(state.selected);
+      renderAdjust();
+      persist();
+    });
+  }
+
+  $("#adjust").addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (!act) return;
+    const t = selTf();
+    if (!t) return;
+    const step = 4;
+    if (act === "bigger") t.scale = clamp(t.scale * 1.05, 0.3, 2.2);
+    if (act === "smaller") t.scale = clamp(t.scale / 1.05, 0.3, 2.2);
+    if (act === "up") t.y -= step;
+    if (act === "down") t.y += step;
+    if (act === "left") t.x -= step;
+    if (act === "right") t.x += step;
+    if (act === "flip") t.flip *= -1;
+    updateLayer(state.selected);
+    renderAdjust();
+    persist();
+  });
+
+  $("#adj-more").onclick = () => {
+    const fine = $("#adj-fine");
+    fine.hidden = !fine.hidden;
+    $("#adj-more").setAttribute("aria-expanded", !fine.hidden);
+    $("#adj-more").textContent = fine.hidden ? "İnce ayar" : "Gizle";
+  };
+  $("#adj-done").onclick = () => select(null);
+  $("#c-reset").onclick = () => {
+    const item = itemById(state.worn[state.selected]);
+    if (!item) return;
+    item.tf[state.view] = null;
+    updateLayer(state.selected);
+    renderAdjust();
+    persist();
+  };
+  $("#c-remove").onclick = () => {
+    if (!state.selected) return;
+    state.worn[state.selected] = null;
+    state.selected = null;
+    renderAll();
+    persist();
+  };
+  $("#c-back").onchange = (e) => { setBackImage(e.target.files[0]); e.target.value = ""; };
+  $("#c-reprocess").onclick = reprocessSelected;
+}
+
+/* ---------------- sahne etkileşimi (sürükle, pinch, tekerlek) ---------------- */
+function bindStage() {
+  const stage = $("#stage");
+  const pointers = new Map();
+  let gesture = null;
+
+  const unitsPerPx = () => VB_W / stage.getBoundingClientRect().width;
+
+  const snapshot = () => {
+    const t = selTf();
+    if (!t) { gesture = null; return; }
+    const pts = [...pointers.values()];
+    if (pts.length === 1) {
+      gesture = { type: "drag", sx: pts[0].x, sy: pts[0].y, x: t.x, y: t.y };
+    } else if (pts.length >= 2) {
+      const [a, b] = pts;
+      gesture = {
+        type: "pinch",
+        dist: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+        ang: Math.atan2(b.y - a.y, b.x - a.x),
+        cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2,
+        scale: t.scale, rot: t.rot, x: t.x, y: t.y,
+      };
+    }
+  };
+
+  stage.addEventListener("pointerdown", (e) => {
+    const layer = e.target.closest(".layer");
+    if (pointers.size === 0) {
+      if (layer) select(layer.dataset.cat);
+      else if (state.selected) {
+        // Boş alana tek dokunuş: seçimi bırak (ama ikinci parmak pinch için kalsın)
+      }
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, onLayer: !!layer });
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+    snapshot();
+    e.preventDefault();
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const p = pointers.get(e.pointerId);
+    p.x = e.clientX; p.y = e.clientY; p.moved = true;
+    const t = selTf();
+    if (!t || !gesture) return;
+    const k = unitsPerPx();
+    if (gesture.type === "drag") {
+      t.x = gesture.x + (p.x - gesture.sx) * k;
+      t.y = gesture.y + (p.y - gesture.sy) * k;
+    } else if (pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      t.scale = clamp(gesture.scale * (dist / gesture.dist), 0.3, 2.2);
+      t.rot = clamp(gesture.rot + ((ang - gesture.ang) * 180) / Math.PI, -45, 45);
+      t.x = gesture.x + ((a.x + b.x) / 2 - gesture.cx) * k;
+      t.y = gesture.y + ((a.y + b.y) / 2 - gesture.cy) * k;
+    }
+    updateLayer(state.selected);
+  });
+
+  const end = (e) => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    pointers.delete(e.pointerId);
+    // Boş alana dokunup bırakınca seçimi kaldır
+    if (pointers.size === 0 && !p.onLayer && !p.moved && gesture?.type !== "pinch") select(null);
+    snapshot();
+    if (pointers.size === 0) { renderAdjust(); persist(); }
+  };
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", end);
+
+  stage.addEventListener("wheel", (e) => {
+    const t = selTf();
+    if (!t) return;
+    e.preventDefault();
+    t.scale = clamp(t.scale * Math.exp(-e.deltaY * 0.0015), 0.3, 2.2);
+    updateLayer(state.selected);
+    renderAdjust();
+    persist();
+  }, { passive: false });
+
+  stage.addEventListener("keydown", (e) => {
+    const t = selTf();
+    if (!t) return;
+    const s = e.shiftKey ? 10 : 1;
+    const moves = { ArrowUp: [0, -s], ArrowDown: [0, s], ArrowLeft: [-s, 0], ArrowRight: [s, 0] };
+    if (moves[e.key]) {
+      e.preventDefault();
+      t.x += moves[e.key][0];
+      t.y += moves[e.key][1];
+      updateLayer(state.selected);
+      persist();
+    } else if (e.key === "Escape") {
+      select(null);
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      $("#c-remove").click();
+    }
+  });
+}
+
+/* ---------------- görünüm ---------------- */
+function syncView() {
+  document.querySelectorAll(".seg").forEach((b) => {
+    const on = b.dataset.view === state.view;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on);
+  });
+}
+
+function bindView() {
+  document.querySelectorAll(".seg").forEach((b) => {
+    b.onclick = () => {
+      state.view = b.dataset.view;
+      syncView();
+      renderAll();
+      persist();
+      if (state.view === "back") {
+        const missing = Object.values(state.worn).some((id) => id && !itemById(id)?.back);
+        if (missing) toast("Arka görseli olmayan ürünlerde ön görsel gösteriliyor.");
+      }
+    };
+  });
+}
+
+/* ---------------- ayarlar ---------------- */
+function syncSettings() {
+  document.querySelectorAll('input[name="bgmode"]').forEach((r) => (r.checked = r.value === state.bgMode));
+  $("#tolerance").value = state.tol;
+  $("#tol-val").textContent = state.tol;
+  $("#bg").value = state.bg;
+  $("#tuck").checked = state.tuck;
+  const sw = $("#swatches");
+  sw.innerHTML = "";
+  for (const [key, s] of Object.entries(SKINS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch" + (state.skin === key ? " active" : "");
+    b.style.background = `linear-gradient(90deg, ${s.shade}, ${s.base}, ${s.shade})`;
+    b.title = s.label;
+    b.setAttribute("aria-label", s.label);
+    b.onclick = () => { state.skin = key; renderMannequin(); syncSettings(); persist(); };
+    sw.appendChild(b);
+  }
+}
+
+function bindSettings() {
+  document.querySelectorAll('input[name="bgmode"]').forEach((r) =>
+    r.addEventListener("change", () => { state.bgMode = r.value; persist(); })
+  );
+  $("#tolerance").addEventListener("input", (e) => {
+    state.tol = +e.target.value;
+    $("#tol-val").textContent = state.tol;
+    persist();
+  });
+  $("#bg").addEventListener("input", (e) => { state.bg = e.target.value; renderMannequin(); persist(); });
+  $("#tuck").addEventListener("change", (e) => { state.tuck = e.target.checked; renderLayers(); persist(); });
+
+  const mannequinUpload = (view) => async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    state.customMannequin[view] = await readFileAsDataURL(f);
+    state.view = view;
+    syncView();
+    renderAll();
+    persist();
+    toast("Manken görseli güncellendi.");
+  };
+  $("#m-front").onchange = mannequinUpload("front");
+  $("#m-back").onchange = mannequinUpload("back");
+  $("#m-reset").onclick = () => {
+    state.customMannequin = { front: null, back: null };
+    renderMannequin();
+    persist();
+  };
+
+  $("#btn-clear").onclick = async () => {
+    state.items = [];
+    state.worn = { hat: null, top: null, bottom: null, shoes: null };
+    state.selected = null;
+    await clearState().catch(() => {});
+    renderAll();
+    toast("Dolap temizlendi.");
+  };
+}
+
+/* ---------------- örnek ürünler ---------------- */
+async function addDemo() {
+  for (const d of DEMO_ITEMS) {
+    const img = await loadImage(d.src);
+    const item = {
+      id: uid(), cat: d.cat, name: d.name,
+      front: { src: d.src, w: img.naturalWidth, h: img.naturalHeight, orig: null },
+      back: null, tf: {},
+    };
+    if (d.back) {
+      const bi = await loadImage(d.back);
+      item.back = { src: d.back, w: bi.naturalWidth, h: bi.naturalHeight, orig: null };
+    }
+    state.items.push(item);
+    if (d.wear) state.worn[d.cat] = item.id;
+  }
+  state.selected = null;
+  renderAll();
+  persist();
+  toast("Örnek ürünler dolaba eklendi.");
+}
+
+/* ---------------- dışa aktar ---------------- */
+async function exportPNG() {
+  const S = 2;
+  const c = document.createElement("canvas");
+  c.width = VB_W * S;
+  c.height = VB_H * S;
+  const ctx = c.getContext("2d");
+  ctx.scale(S, S);
+  ctx.fillStyle = state.bg;
+  ctx.fillRect(0, 0, VB_W, VB_H);
+
+  const custom = state.customMannequin[state.view] || MANNEQUIN[state.view];
+  if (custom) {
+    const m = await loadImage(custom);
+    const s = Math.min(VB_W / m.naturalWidth, VB_H / m.naturalHeight);
+    const w = m.naturalWidth * s, h = m.naturalHeight * s;
+    ctx.drawImage(m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
+  } else {
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${mannequinSVG(state.view, state.skin)}</svg>`;
+    const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
+    const m = await loadImage(url);
+    ctx.drawImage(m, 0, 0, VB_W, VB_H);
+    URL.revokeObjectURL(url);
+  }
+
+  const cats = Object.keys(CATS).filter((k) => state.worn[k]).sort((a, b) => zFor(a) - zFor(b));
+  for (const cat of cats) {
+    const item = itemById(state.worn[cat]);
+    if (!item) continue;
+    const t = tfFor(item);
+    const img = await loadImage(imgFor(item, state.view).src);
+    ctx.save();
+    ctx.globalAlpha = t.op;
+    ctx.translate(t.x, t.y);
+    ctx.rotate((t.rot * Math.PI) / 180);
+    ctx.scale(t.scale * t.sx * t.flip, t.scale * t.sy);
+    ctx.drawImage(img, -t.bw / 2, -t.bh / 2, t.bw, t.bh);
+    ctx.restore();
+  }
+
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  const name = `kombin-${state.view === "back" ? "arka" : "on"}.png`;
+  const file = new File([blob], name, { type: "image/png" });
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  if (isTouch && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "Kombinim" }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------------- sürükle-bırak (masaüstü) ---------------- */
+function bindDrop() {
+  let depth = 0;
+  const hint = $("#drop-hint");
+  window.addEventListener("dragenter", (e) => {
+    if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
+    depth++; hint.classList.add("show");
+  });
+  window.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) hint.classList.remove("show"); });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    depth = 0; hint.classList.remove("show");
+    const cat = state.tab === "settings" ? "top" : state.tab;
+    addFiles([...e.dataTransfer.files], cat);
+  });
+}
+
+/* ---------------- başlat ---------------- */
+function renderAll() {
+  renderMannequin();
+  renderLayers();
+  renderTabs();
+  renderGrid();
+  renderAdjust();
+}
+
+async function init() {
+  try {
+    const saved = await loadState();
+    if (saved) Object.assign(state, saved, { selected: null });
+  } catch {}
+  syncView();
+  bindView();
+  bindStage();
+  bindAdjust();
+  bindSettings();
+  bindDrop();
+  $("#btn-demo").onclick = addDemo;
+  $("#btn-demo-2").onclick = addDemo;
+  $("#btn-download").onclick = () => exportPNG().catch((e) => { console.error(e); toast("PNG oluşturulamadı"); });
+  renderAll();
+  if (!state.items.length) addDemo();
+}
+
+init();
