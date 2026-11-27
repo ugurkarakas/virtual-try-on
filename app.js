@@ -30,7 +30,7 @@ const state = {
   bgMode: "auto",
   tol: 40,
   mannequins: [],          // {id, name, front, back}  — kullanıcının manken koleksiyonu
-  activeMannequin: null,   // null => varsayılan (SVG / config.js)
+  activeMannequin: null,   // null => config.js varsayılanı (Penti), "svg" => çizim manken, diğer => koleksiyondan
   looks: [],               // {id, name, date, image, view, worn, tfs, skin, bg, tuck, mannequin}
 };
 
@@ -64,9 +64,16 @@ function persist(now = false) {
 const itemById = (id) => state.items.find((i) => i.id === id);
 const imgFor = (item, view) => (view === "back" && item.back ? item.back : item.front);
 
+const SVG_ID = "svg";
+const usingConfigMannequin = () => state.activeMannequin === null && !!MANNEQUIN.front;
+const mannequinKey = () => state.activeMannequin || (MANNEQUIN.front ? "cfg" : SVG_ID);
+const zonesNow = () => (usingConfigMannequin() && MANNEQUIN.zones) || ZONES;
+const fitNow = () => (usingConfigMannequin() ? MANNEQUIN.fit || "contain" : "contain");
+const tfKey = (view = state.view) => `${mannequinKey()}:${view}`;
+
 function fitTf(item, view) {
   const img = imgFor(item, view);
-  const z = ZONES[item.cat];
+  const z = zonesNow()[item.cat];
   const zw = z.x1 - z.x0;
   const zh = z.y1 - z.y0;
   const s = Math.min(zw / img.w, zh / img.h);
@@ -79,8 +86,9 @@ function fitTf(item, view) {
 
 function tfFor(item, view = state.view) {
   if (!item.tf) item.tf = {};
-  if (!item.tf[view]) item.tf[view] = fitTf(item, view);
-  return item.tf[view];
+  const k = tfKey(view);
+  if (!item.tf[k]) item.tf[k] = fitTf(item, view);
+  return item.tf[k];
 }
 
 function zFor(cat) {
@@ -91,9 +99,10 @@ function zFor(cat) {
 
 /* ---------------- manken ---------------- */
 function mannequinSrc(view = state.view) {
+  if (state.activeMannequin === SVG_ID) return null;
   const m = state.mannequins.find((x) => x.id === state.activeMannequin);
   if (m) return view === "back" ? m.back || m.front : m.front;
-  return MANNEQUIN[view] || null;
+  return MANNEQUIN[view] || (view === "back" ? MANNEQUIN.front : null) || null;
 }
 
 function renderMannequin() {
@@ -103,6 +112,7 @@ function renderMannequin() {
   if (custom) {
     const active = state.mannequins.find((x) => x.id === state.activeMannequin);
     if (active?.noCors) img.removeAttribute("crossorigin"); else img.setAttribute("crossorigin", "anonymous");
+    img.style.objectFit = fitNow();
     img.src = custom;
     img.hidden = false;
     svg.style.display = "none";
@@ -291,7 +301,7 @@ function restoreLook(look) {
     if (item && look.tfs[id]) item.tf = JSON.parse(JSON.stringify(look.tfs[id]));
   }
   Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck, backdrop: look.backdrop || "solid" });
-  state.activeMannequin = state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
+  state.activeMannequin = look.mannequin === SVG_ID || state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
   state.selected = null;
   syncView();
   renderAll();
@@ -343,11 +353,26 @@ function renderMannequins(grid) {
   link.onclick = addMannequinFromUrl;
   grid.appendChild(link);
 
+  if (MANNEQUIN.front) {
+    const cfg = document.createElement("button");
+    cfg.type = "button";
+    const on = state.activeMannequin === null;
+    cfg.className = "tile mq" + (on ? " active" : "");
+    cfg.innerHTML = `<img src="${MANNEQUIN.front}" alt="" crossorigin="anonymous" style="object-fit:${MANNEQUIN.fit || "contain"}" />
+      ${on ? '<span class="badge">Seçili</span>' : ""}
+      <span class="meta"><b>${escapeHtml(MANNEQUIN.name || "Varsayılan")}</b>Varsayılan manken</span>`;
+    cfg.onclick = () => { state.activeMannequin = null; renderAll(); persist(); };
+    grid.appendChild(cfg);
+  }
+
   const def = document.createElement("button");
   def.type = "button";
-  def.className = "tile mq" + (state.activeMannequin ? "" : " active");
-  def.innerHTML = `<svg viewBox="0 0 400 900">${mannequinSVG("front", state.skin)}</svg><span class="meta"><b>Varsayılan</b>Çizim manken</span>`;
-  def.onclick = () => { state.activeMannequin = null; renderAll(); persist(); };
+  const svgOn = state.activeMannequin === SVG_ID || (state.activeMannequin === null && !MANNEQUIN.front);
+  def.className = "tile mq" + (svgOn ? " active" : "");
+  def.innerHTML = `<svg viewBox="0 0 400 900">${mannequinSVG("front", state.skin)}</svg>
+    ${svgOn ? '<span class="badge">Seçili</span>' : ""}
+    <span class="meta"><b>Çizim manken</b>Baştan ayağa, şapka ve ayakkabı dahil</span>`;
+  def.onclick = () => { state.activeMannequin = MANNEQUIN.front ? SVG_ID : null; renderAll(); persist(); };
   grid.appendChild(def);
 
   for (const m of state.mannequins) {
@@ -517,7 +542,7 @@ async function setBackImage(file) {
     const orig = await readFileAsDataURL(file);
     const res = await processImage(orig, { mode: state.bgMode, tol: state.tol });
     item.back = { src: res.src, w: res.w, h: res.h, orig: res.orig };
-    item.tf.back = null;
+    for (const k of Object.keys(item.tf)) if (k.endsWith(":back")) delete item.tf[k];
     state.view = "back";
     syncView();
     renderAll();
@@ -538,7 +563,7 @@ async function reprocessSelected() {
   try {
     const res = await processImage(slot.orig, { mode: state.bgMode, tol: state.tol });
     item[slotKey] = { src: res.src, w: res.w, h: res.h, orig: slot.orig };
-    item.tf[state.view] = null;
+    item.tf[tfKey()] = null;
     renderAll();
     persist();
     toast(`Tamam (tolerans ${state.tol}).`);
@@ -615,7 +640,7 @@ function bindAdjust() {
   $("#c-reset").onclick = () => {
     const item = itemById(state.worn[state.selected]);
     if (!item) return;
-    item.tf[state.view] = null;
+    item.tf[tfKey()] = null;
     updateLayer(state.selected);
     renderAdjust();
     persist();
@@ -852,7 +877,8 @@ async function renderCanvas() {
   let m = null;
   if (custom) m = await loadImage(custom).catch(() => null);
   if (m) {
-    const s = Math.min(VB_W / m.naturalWidth, VB_H / m.naturalHeight);
+    const fn = fitNow() === "cover" ? Math.max : Math.min;
+    const s = fn(VB_W / m.naturalWidth, VB_H / m.naturalHeight);
     const w = m.naturalWidth * s, h = m.naturalHeight * s;
     ctx.drawImage(m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
   } else if (!custom) {

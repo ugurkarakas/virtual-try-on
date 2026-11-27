@@ -1,15 +1,22 @@
-// Varsayılan manken görselleri.
-// null bırakılırsa uygulama kendi çizdiği SVG mankeni kullanır.
-// Kendi (kullanım hakkına sahip olduğun) manken görselini kullanmak için
-// dosyayı repoya ekleyip yolunu yaz, örn: "assets/manken-on.png".
-// Görsel 400x900 (4:9) oranında olmalı; kıyafet bölgeleri bu orana göre hesaplanır.
+// Varsayılan manken: Penti "Kombinini Yarat" mankeni (Penti CDN'den doğrudan yüklenir, repoya kopyalanmaz).
+// null yapılırsa uygulama kodla çizilmiş SVG mankeni varsayılan kullanır.
+// fit: "cover" => görsel 400x900 sahneyi doldurur (yanlardan hafif kırpılır), "contain" => tamamı görünür.
+// zones: bu mankene özel kıyafet yerleşim bölgeleri (400x900 sahne koordinatları).
+//   Penti görseli ağızdan uyluğa kadar kırpık olduğu için şapka ve ayakkabı sahnenin dışına düşer.
 export const MANNEQUIN = {
-  front: null,
-  back: null,
+  name: "Penti",
+  front: "https://file-penti.mncdn.com/pentiimages/createcombine/bikini/on_manken.png",
+  back: "https://file-penti.mncdn.com/pentiimages/createcombine/bikini/back/arka_manken.png",
+  fit: "cover",
+  zones: {
+    hat:    { x0: 110, y0: -120, x1: 290, y1: 20,   anchor: "bottom" },
+    top:    { x0: 0,   y0: 128,  x1: 400, y1: 700,  anchor: "top" },
+    bottom: { x0: 30,  y0: 470,  x1: 370, y1: 1400, anchor: "top" },
+    shoes:  { x0: 120, y0: 900,  x1: 280, y1: 990,  anchor: "bottom" },
+  },
 };
 
-// Kıyafetlerin manken üzerinde ilk yerleşeceği bölgeler (400x900 koordinatları).
-// Kendi manken görselini kullanıyorsan bu kutuları ona göre ince ayarlayabilirsin.
+// Kodla çizilmiş SVG mankenin yerleşim bölgeleri (400x900 koordinatları).
 // anchor: "top" => görselin üst kenarı y0'a oturur, "bottom" => alt kenarı y1'e oturur.
 export const ZONES = {
   hat:    { x0: 135, y0: 4,   x1: 265, y1: 74,  anchor: "bottom" },
