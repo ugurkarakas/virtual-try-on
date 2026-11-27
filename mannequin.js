@@ -33,7 +33,7 @@ function mirror(d) {
 
 let n = 0;
 
-export function mannequinSVG(view = "front", skinKey = "sand") {
+export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "none", color: "brown" }) {
   const s = SKINS[skinKey] || SKINS.sand;
   const id = `mq${++n}`; // aynı sayfada birden fazla SVG olunca id çakışmasın
   const cyl = (gid) => `
@@ -128,6 +128,7 @@ export function mannequinSVG(view = "front", skinKey = "sand") {
   <ellipse cx="200" cy="878" rx="96" ry="10" fill="#000" opacity=".12" ${soft(6)}/>
   <ellipse cx="200" cy="876" rx="48" ry="5" fill="#000" opacity=".18" ${soft(3)}/>
 
+  ${hairBackSVG(view, hair.style, hair.color)}
   <!-- gövde parçaları -->
   <path d="${ARM_R}" fill="url(#${id}-arm)" ${edge}/>
   <path d="${mirror(ARM_R)}" fill="url(#${id}-arm)" ${edge}/>
@@ -154,7 +155,92 @@ export function mannequinSVG(view = "front", skinKey = "sand") {
     <ellipse cx="138" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".6" ${soft(4)}/>
     ${view === "back" ? back : front}
   </g>
+  ${hairCrownSVG(view, hair.style, hair.color)}
   <!-- el parmak hatları -->
   <path d="M292 512 L291 522 M297 510 L297 521 M302 506 L303 516" stroke="${s.deep}" stroke-opacity=".28" stroke-width=".9"/>
   <path d="M108 512 L109 522 M103 510 L103 521 M98 506 L97 516" stroke="${s.deep}" stroke-opacity=".28" stroke-width=".9"/>`;
+}
+
+/* ---------------- saç ---------------- */
+export const HAIR_STYLES = { long: "Uzun", bun: "Topuz", none: "Saçsız" };
+export const HAIR_COLORS = {
+  black:  { label: "Siyah",  base: "#2a221e", light: "#4a3c34", deep: "#120e0c" },
+  brown:  { label: "Kahve",  base: "#4e3123", light: "#7a5038", deep: "#2a1a12" },
+  chestnut: { label: "Kumral", base: "#8a6240", light: "#b88a5c", deep: "#5a3e27" },
+  blonde: { label: "Sarı",   base: "#c9a56a", light: "#ecd39a", deep: "#94733e" },
+  red:    { label: "Kızıl",  base: "#8e3b1f", light: "#c0612f", deep: "#5a2210" },
+};
+
+let hn = 0;
+function hairDefs(c) {
+  const id = `hr${++hn}`;
+  return {
+    id,
+    defs: `<defs>
+      <linearGradient id="${id}-g" x1="0" y1="0" x2="0.6" y2="1">
+        <stop offset="0" stop-color="${c.light}"/><stop offset="0.45" stop-color="${c.base}"/><stop offset="1" stop-color="${c.deep}"/>
+      </linearGradient>
+      <filter id="${id}-b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+    </defs>`,
+  };
+}
+
+const strands = (c, lines) =>
+  `<g fill="none" stroke-linecap="round">${lines.map((d, i) =>
+    `<path d="${d}" stroke="${i % 3 === 0 ? c.light : c.deep}" stroke-opacity="${i % 3 === 0 ? 0.45 : 0.35}" stroke-width="${i % 3 === 0 ? 1.4 : 1.1}"/>`).join("")}</g>`;
+
+/** Mankenin arkasında kalan saç (gövdeden önce çizilir). */
+export function hairBackSVG(view, style, colorKey) {
+  if (style === "none" || view === "back") return "";
+  const c = HAIR_COLORS[colorKey] || HAIR_COLORS.brown;
+  const { id, defs } = hairDefs(c);
+  if (style === "bun") {
+    return `${defs}<circle cx="200" cy="30" r="17" fill="url(#${id}-g)"/>`;
+  }
+  return `${defs}
+    <path d="M200 34 C160 34 148 70 150 110 C148 160 138 220 144 300 C150 322 172 332 200 332 C228 332 250 322 256 300 C262 220 252 160 250 110 C252 70 240 34 200 34 Z" fill="url(#${id}-g)"/>`;
+}
+
+/** Başın üstündeki saç (yüz çizgisi) — mankenin parçası, kıyafetlerin altında. */
+export function hairCrownSVG(view, style, colorKey) {
+  if (style === "none") return "";
+  const c = HAIR_COLORS[colorKey] || HAIR_COLORS.brown;
+  const { id, defs } = hairDefs(c);
+  if (view === "back") return ""; // arkada tüm saç üst katmanda çizilir
+  const crown = `<path d="M165 96 C160 54 180 36 203 36 C228 37 242 56 236 96 C232 76 222 63 207 60 C195 68 181 72 169 84 Z" fill="url(#${id}-g)"/>`;
+  return `${defs}${crown}${strands(c, [
+    "M206 40 C190 46 176 62 170 84", "M210 42 C224 50 232 66 234 88", "M200 38 C186 50 178 64 172 80",
+    "M214 46 C226 56 232 70 234 84", "M204 44 C196 52 188 60 178 72",
+  ])}`;
+}
+
+/** Kıyafetlerin üstüne düşen saç (ayrı katman). */
+export function hairFrontSVG(view, style, colorKey) {
+  if (style === "none") return "";
+  const c = HAIR_COLORS[colorKey] || HAIR_COLORS.brown;
+  const { id, defs } = hairDefs(c);
+  if (view === "back") {
+    if (style === "bun") {
+      return `${defs}
+        <path d="M166 92 C160 52 180 38 200 38 C220 38 240 52 234 92 C230 112 216 124 200 124 C184 124 170 112 166 92 Z" fill="url(#${id}-g)"/>
+        <circle cx="200" cy="48" r="18" fill="url(#${id}-g)"/>
+        ${strands(c, ["M172 96 C180 70 192 60 200 56", "M228 96 C220 70 208 60 200 56", "M188 110 C190 86 196 70 200 64", "M212 110 C210 86 204 70 200 64"])}`;
+    }
+    return `${defs}
+      <path d="M200 34 C158 34 148 72 150 112 C150 170 142 240 148 322 C162 338 182 342 200 342 C218 342 238 338 252 322 C258 240 250 170 250 112 C252 72 242 34 200 34 Z" fill="url(#${id}-g)"/>
+      ${strands(c, [
+        "M180 50 C166 120 162 220 166 330", "M196 40 C188 130 186 230 188 338", "M206 40 C212 130 214 230 212 338",
+        "M222 50 C236 120 240 220 236 330", "M170 70 C158 140 154 240 158 320", "M232 70 C244 140 248 240 244 320",
+        "M188 44 C178 140 176 240 178 334", "M214 44 C224 140 226 240 224 334",
+      ])}`;
+  }
+  if (style === "bun") return "";
+  // önden omuzların üstüne düşen iki tutam
+  return `${defs}
+    <path d="M170 64 C157 80 151 104 153 130 C155 162 157 204 151 282 C161 302 179 302 185 288 C186 242 186 202 184 166 C182 148 176 132 172 118 C168 104 166 88 171 72 Z" fill="url(#${id}-g)"/>
+    <path d="M230 64 C243 80 249 104 247 130 C245 162 243 204 249 282 C239 302 221 302 215 288 C214 242 214 202 216 166 C218 148 224 132 228 118 C232 104 234 88 229 72 Z" fill="url(#${id}-g)"/>
+    ${strands(c, [
+      "M164 84 C156 140 160 220 156 280", "M170 96 C164 150 170 230 168 292", "M178 140 C180 190 182 240 180 290",
+      "M236 84 C244 140 240 220 244 280", "M230 96 C236 150 230 230 232 292", "M222 140 C220 190 218 240 220 290",
+    ])}`;
 }

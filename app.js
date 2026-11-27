@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES } from "./config.js?v=20261127140639";
-import { mannequinSVG, SKINS } from "./mannequin.js?v=20261127140639";
-import { DEMO_ITEMS } from "./demo.js?v=20261127140639";
-import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127140639";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127140639";
-import { saveState, loadState } from "./storage.js?v=20261127140639";
+import { MANNEQUIN, ZONES } from "./config.js?v=20261127140922";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS } from "./mannequin.js?v=20261127140922";
+import { DEMO_ITEMS } from "./demo.js?v=20261127140922";
+import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127140922";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127140922";
+import { saveState, loadState } from "./storage.js?v=20261127140922";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -24,6 +24,7 @@ const state = {
   tab: "top",
   selected: null,          // kategori anahtarı
   skin: "sand",
+  hair: { style: "long", color: "brown" },
   bg: "#f3eee8",
   backdrop: "beach",
   tuck: false,
@@ -126,7 +127,7 @@ function renderMannequin() {
     img.hidden = true;
     img.removeAttribute("src");
     svg.style.display = "";
-    svg.innerHTML = mannequinSVG(state.view, state.skin);
+    svg.innerHTML = mannequinSVG(state.view, state.skin, state.hair);
   }
   const stage = $("#stage");
   stage.style.backgroundColor = state.bg;
@@ -134,6 +135,13 @@ function renderMannequin() {
   const bd = backdropDataURL(state.backdrop, true);
   $("#page-bg").style.backgroundImage = bd ? `url("${bd}")` : "none";
   document.body.classList.toggle("has-backdrop", !!bd);
+}
+
+/* ---------------- saç (kıyafetlerin üstüne düşen kısım) ---------------- */
+const HAIR_Z = 33; // üst/alt kıyafetin üstünde, ayakkabı ve şapkanın altında
+function hairOverlay(view = state.view) {
+  if (mannequinKey() !== SVG_ID) return "";
+  return hairFrontSVG(view, state.hair.style, state.hair.color);
 }
 
 /* ---------------- hassas bölge bulanıklığı ---------------- */
@@ -201,6 +209,16 @@ function renderLayers() {
     layerStyle(el, item);
     root.appendChild(el);
     layerEls[cat] = el;
+  }
+  const hair = hairOverlay();
+  if (hair) {
+    const h = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    h.setAttribute("viewBox", `0 0 ${VB_W} ${VB_H}`);
+    h.setAttribute("class", "hair-layer");
+    h.setAttribute("aria-hidden", "true");
+    h.style.zIndex = HAIR_Z;
+    h.innerHTML = hair;
+    root.appendChild(h);
   }
   $("#stage-empty").hidden = any;
   renderCensor();
@@ -338,7 +356,7 @@ function restoreLook(look) {
     state.worn[cat] = item ? id : null;
     if (item && look.tfs[id]) item.tf = JSON.parse(JSON.stringify(look.tfs[id]));
   }
-  Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck, backdrop: look.backdrop || "solid" });
+  Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck, backdrop: look.backdrop || "solid", hair: look.hair || state.hair });
   state.activeMannequin = [SVG_ID, CFG_ID].includes(look.mannequin) || state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
   state.selected = null;
   syncView();
@@ -358,7 +376,7 @@ async function saveLook() {
     id: uid(), name: `Kombin ${n}`, date: Date.now(),
     image: c.toDataURL("image/jpeg", 0.88),
     view: state.view, worn: { ...state.worn }, tfs,
-    skin: state.skin, bg: state.bg, backdrop: state.backdrop, tuck: state.tuck, mannequin: mannequinKey(),
+    skin: state.skin, hair: { ...state.hair }, bg: state.bg, backdrop: state.backdrop, tuck: state.tuck, mannequin: mannequinKey(),
   });
   persist(true);
   renderTabs();
@@ -408,7 +426,7 @@ function renderMannequins(grid) {
   def.type = "button";
   const svgOn = mannequinKey() === SVG_ID;
   def.className = "tile mq" + (svgOn ? " active" : "");
-  def.innerHTML = `<svg viewBox="0 0 400 900">${mannequinSVG("front", state.skin)}</svg>
+  def.innerHTML = `<svg viewBox="0 0 400 900">${mannequinSVG("front", state.skin, state.hair)}</svg>
     ${svgOn ? '<span class="badge">Seçili</span>' : ""}
     <span class="meta"><b>Gerçekçi manken</b>Tam boy · şapka ve ayakkabı dahil</span>`;
   def.onclick = () => { state.activeMannequin = SVG_ID; renderAll(); persist(); };
@@ -873,6 +891,29 @@ function syncSettings() {
   $("#tol-val").textContent = state.tol;
   $("#bg").value = state.bg;
   $("#bg-row").hidden = state.backdrop !== "solid";
+  const hs = $("#hair-styles");
+  hs.innerHTML = "";
+  for (const [key, label] of Object.entries(HAIR_STYLES)) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "chip" + (state.hair.style === key ? " active" : "");
+    el.textContent = label;
+    el.onclick = () => { state.hair = { ...state.hair, style: key }; renderMannequin(); renderLayers(); syncSettings(); persist(); };
+    hs.appendChild(el);
+  }
+  const hc = $("#hair-colors");
+  hc.innerHTML = "";
+  hc.hidden = state.hair.style === "none";
+  for (const [key, c] of Object.entries(HAIR_COLORS)) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "swatch" + (state.hair.color === key ? " active" : "");
+    el.style.background = `linear-gradient(135deg, ${c.light}, ${c.base} 55%, ${c.deep})`;
+    el.title = c.label;
+    el.setAttribute("aria-label", `Saç rengi: ${c.label}`);
+    el.onclick = () => { state.hair = { ...state.hair, color: key }; renderMannequin(); renderLayers(); syncSettings(); persist(); };
+    hc.appendChild(el);
+  }
   const bds = $("#backdrops");
   bds.innerHTML = "";
   for (const [key, b] of Object.entries(BACKDROPS)) {
@@ -1001,7 +1042,7 @@ async function renderCanvas() {
     ctx.drawImage(m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
     drawCensor(ctx, m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
   } else if (!custom) {
-    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${mannequinSVG(state.view, state.skin)}</svg>`;
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${mannequinSVG(state.view, state.skin, state.hair)}</svg>`;
     const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
     const m = await loadImage(url);
     ctx.drawImage(m, 0, 0, VB_W, VB_H);
@@ -1009,7 +1050,17 @@ async function renderCanvas() {
   }
 
   const cats = Object.keys(CATS).filter((k) => state.worn[k]).sort((a, b) => zFor(a) - zFor(b));
+  const hairSvg = hairOverlay();
+  let hairDrawn = !hairSvg;
+  const drawHair = async () => {
+    hairDrawn = true;
+    const str = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${hairSvg}</svg>`;
+    const url = URL.createObjectURL(new Blob([str], { type: "image/svg+xml" }));
+    ctx.drawImage(await loadImage(url), 0, 0, VB_W, VB_H);
+    URL.revokeObjectURL(url);
+  };
   for (const cat of cats) {
+    if (!hairDrawn && zFor(cat) > HAIR_Z) await drawHair();
     const item = itemById(state.worn[cat]);
     if (!item) continue;
     const t = tfFor(item);
@@ -1022,6 +1073,7 @@ async function renderCanvas() {
     ctx.drawImage(img, -t.bw / 2, -t.bh / 2, t.bw, t.bh);
     ctx.restore();
   }
+  if (!hairDrawn) await drawHair();
   return c;
 }
 
