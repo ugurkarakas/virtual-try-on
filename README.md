@@ -17,7 +17,7 @@ Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir
 - **Üstü içine sok**, manken tonu, kendi manken görselini yükleme.
 - **Kombinlerim:** “Kaydet” ile kombin koleksiyona eklenir; dokununca tekrar mankene giydirilir, ⇩ ile indirilir. Sen silmedikçe kalır.
 - **Mankenlerim:** Kendi manken fotoğraflarını dosyadan ya da **bağlantıdan (URL)** ön + arka olarak koleksiyona ekle, aralarında geçiş yap. Dolabı boşaltmak koleksiyonları silmez.
-- **Ayakkabı:** Yandan çekilmiş tek ayakkabı fotoğrafı otomatik algılanır, sağ/sol çift yapılıp burunlar dışa bakacak şekilde iki ayağa yerleştirilir (Ayarla → “Tek görsel olarak göster” ile kapatılabilir).
+- **Ayakkabı:** Görselde tek ayakkabı varsa otomatik algılanır ve sağ/sol çift yapılır. Yandan çekimde burunlar dışa bakar; çapraz/üstten çekimde ayakkabı burnu öne gelecek şekilde döndürülüp perspektif verilir. Ayarla → “Ayakkabı: …” butonuyla tek / yandan çift / üstten çift arasında geçilir. Ayakkabılar paçanın önünde görünür.
 - **Formatlar:** JPG, PNG, WebP, AVIF.
 - **PNG indir:** Mobilde paylaşım menüsü, masaüstünde indirme.
 - Dolap, kombinler ve mankenler tarayıcının IndexedDB'sinde kalıcı olarak saklanır (`navigator.storage.persist`). Not: veriler o cihaz/tarayıcıya özeldir.

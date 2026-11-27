@@ -1,9 +1,9 @@
-import { MANNEQUIN, ZONES } from "./config.js?v=20261127135634";
-import { mannequinSVG, SKINS } from "./mannequin.js?v=20261127135634";
-import { DEMO_ITEMS } from "./demo.js?v=20261127135634";
-import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127135634";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, looksLikeSideShoe } from "./imaging.js?v=20261127135634";
-import { saveState, loadState } from "./storage.js?v=20261127135634";
+import { MANNEQUIN, ZONES } from "./config.js?v=20261127140004";
+import { mannequinSVG, SKINS } from "./mannequin.js?v=20261127140004";
+import { DEMO_ITEMS } from "./demo.js?v=20261127140004";
+import { BACKDROPS, backdropDataURL } from "./backgrounds.js?v=20261127140004";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127140004";
+import { saveState, loadState } from "./storage.js?v=20261127140004";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -12,7 +12,7 @@ const CATS = {
   hat:    { label: "Şapka",    z: 40 },
   top:    { label: "Üst",      z: 30 },
   bottom: { label: "Alt",      z: 20 },
-  shoes:  { label: "Ayakkabı", z: 10 },
+  shoes:  { label: "Ayakkabı", z: 35 }, // paçanın önünde görünsün
 };
 const TAB_ORDER = ["hat", "top", "bottom", "shoes", "looks", "mannequins", "settings"];
 const TAB_LABELS = { looks: "Kombinlerim", mannequins: "Mankenlerim", settings: "Ayarlar" };
@@ -75,7 +75,8 @@ const tfKey = (view = state.view) => `${mannequinKey()}:${view}`;
 
 function fitTf(item, view) {
   const img = imgFor(item, view);
-  const key = item.cat === "shoes" && item.shoe?.layout === "pair" ? "shoesSide" : item.cat;
+  const lay = item.cat === "shoes" ? item.shoe?.layout : null;
+  const key = lay === "pair" ? "shoesSide" : lay === "pairTop" ? "shoesTop" : item.cat;
   const z = zonesNow()[key] || ZONES[key] || ZONES[item.cat];
   const zw = z.x1 - z.x0;
   const zh = z.y1 - z.y0;
@@ -558,9 +559,14 @@ async function addFiles(files, cat) {
         front: { src: res.src, w: res.w, h: res.h, orig: res.orig },
         back: null, tf: {},
       };
-      if (cat === "shoes" && looksLikeSideShoe(res.w, res.h)) {
-        await setShoeLayout(item, "pair");
-        toast("Yandan çekilmiş ayakkabı algılandı, sağ/sol çift olarak yerleştirildi.", 3200);
+      if (cat === "shoes") {
+        const a = await analyzeShoe(res.src);
+        if (a.components === 1) {
+          await setShoeLayout(item, a.kind === "side" ? "pair" : "pairTop");
+          toast(a.kind === "side"
+            ? "Yandan çekilmiş tek ayakkabı algılandı, sağ/sol çift yapıldı."
+            : "Çapraz çekilmiş tek ayakkabı algılandı, öne döndürülüp çift yapıldı.", 3400);
+        }
       }
       state.items.push(item);
       state.worn[cat] = item.id;
@@ -608,7 +614,7 @@ async function reprocessSelected() {
     if (item.shoe && slotKey === "front") {
       const layout = item.shoe.layout;
       item.shoe = { layout: "single", single: { ...item.front } };
-      if (layout === "pair") await setShoeLayout(item, "pair");
+      if (layout !== "single") await setShoeLayout(item, layout);
     }
     item.tf[tfKey()] = null;
     renderAll();
@@ -620,11 +626,16 @@ async function reprocessSelected() {
 }
 
 /* ---------------- ayakkabı: yan görselden çift ---------------- */
+const SHOE_LAYOUTS = ["single", "pair", "pairTop"];
+const SHOE_LABELS = { single: "Tek görsel", pair: "Çift · yandan çekim", pairTop: "Çift · çapraz/üstten çekim" };
+
 async function setShoeLayout(item, layout) {
   if (!item.shoe) item.shoe = { layout: "single", single: { ...item.front } };
-  if (layout === "pair") {
-    if (!item.shoe.pair) item.shoe.pair = await makeShoePair(item.shoe.single.src);
-    item.front = { ...item.shoe.pair, orig: item.shoe.single.orig };
+  item.shoe.pairs ||= {};
+  if (item.shoe.pair && !item.shoe.pairs.pair) item.shoe.pairs.pair = item.shoe.pair; // eski kayıt
+  if (layout === "pair" || layout === "pairTop") {
+    if (!item.shoe.pairs[layout]) item.shoe.pairs[layout] = await makeShoePair(item.shoe.single.src, layout === "pair" ? "side" : "top");
+    item.front = { ...item.shoe.pairs[layout], orig: item.shoe.single.orig };
   } else {
     item.front = { ...item.shoe.single };
   }
@@ -647,7 +658,7 @@ function renderAdjust() {
   $("#adj-title").textContent = `${CATS[item.cat].label} · ${state.view === "back" ? "arka" : "ön"}`;
   const shoeBtn = $("#c-shoe");
   shoeBtn.hidden = item.cat !== "shoes";
-  shoeBtn.textContent = item.shoe?.layout === "pair" ? "Tek görsel olarak göster" : "Yan görselden çift yap";
+  shoeBtn.textContent = `Ayakkabı: ${SHOE_LABELS[item.shoe?.layout || "single"]} ⟳`;
   const t = tfFor(item);
   const set = (id, v, label) => { $(id).value = v; $(id.replace("#c-", "#v-")).textContent = label; };
   set("#c-scale", Math.round(t.scale * 100), Math.round(t.scale * 100) + "%");
@@ -711,7 +722,9 @@ function bindAdjust() {
   $("#c-shoe").onclick = async () => {
     const item = itemById(state.worn[state.selected]);
     if (!item || item.cat !== "shoes") return;
-    await setShoeLayout(item, item.shoe?.layout === "pair" ? "single" : "pair");
+    const cur = SHOE_LAYOUTS.indexOf(item.shoe?.layout || "single");
+    await setShoeLayout(item, SHOE_LAYOUTS[(cur + 1) % SHOE_LAYOUTS.length]);
+    toast(SHOE_LABELS[item.shoe.layout]);
     renderAll();
     persist();
   };

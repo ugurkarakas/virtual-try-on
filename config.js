@@ -27,6 +27,7 @@ export const MANNEQUIN = {
     bottom: { x0: 30,  y0: 470,  x1: 370, y1: 1400, anchor: "top" },
     shoes:  { x0: 120, y0: 900,  x1: 280, y1: 990,  anchor: "bottom" },
     shoesSide: { x0: 80, y0: 900, x1: 320, y1: 990, anchor: "bottom" },
+    shoesTop:  { x0: 90, y0: 880, x1: 310, y1: 990, anchor: "bottom" },
   },
 };
 
@@ -39,4 +40,6 @@ export const ZONES = {
   shoes:  { x0: 160, y0: 836, x1: 240, y1: 884, anchor: "bottom" },
   // Yandan çekilmiş tek ayakkabıdan üretilen çift (burunlar dışa bakar)
   shoesSide: { x0: 112, y0: 824, x1: 288, y1: 884, anchor: "bottom" },
+  // Çapraz/üstten çekilmiş tek ayakkabıdan üretilen çift (burunlar öne)
+  shoesTop:  { x0: 128, y0: 812, x1: 272, y1: 888, anchor: "bottom" },
 };

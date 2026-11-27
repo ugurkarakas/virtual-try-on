@@ -141,18 +141,117 @@ function cropToContent(c) {
   return out;
 }
 
-/** Yandan çekilmiş tek ayakkabı mı? (geniş ve alçak görsel) */
+/** Yandan çekilmiş tek ayakkabı mı? (geniş ve alçak görsel) — hızlı ön kontrol */
 export const looksLikeSideShoe = (w, h) => w / h > 1.45;
 
+/** Görseli verilen açıyla döndürür ve boşlukları kırpar. */
+function rotated(img, rad, w, h) {
+  const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+  const c = canvas(w * cos + h * sin + 4, w * sin + h * cos + 4);
+  const ctx = c.getContext("2d");
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(rad);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  return cropToContent(c);
+}
+
 /**
- * Yandan çekilmiş tek ayakkabıdan sağ/sol çift üretir.
- * Burun yönü otomatik bulunur (burun tarafı daha alçaktır); sağ ayakkabının burnu sağa,
- * sol ayakkabının burnu sola bakar, topuklar ortada buluşur. Önden bakan mankende
- * "ayaklar hafif dışa dönük" katalog duruşu gibi görünür.
+ * Ayakkabı görselini inceler:
+ *  - components: görseldeki ayrı parça sayısı (1 => tek ayakkabı, 2 => zaten çift)
+ *  - kind: "side" (yandan çekilmiş) | "top" (çapraz/üstten çekilmiş)
+ *  - toe: burun yönünü gösteren birim vektör
  */
-export async function makeShoePair(src) {
+export async function analyzeShoe(src) {
+  const img = await loadImage(src);
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const s = Math.min(1, 160 / Math.max(W, H));
+  const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
+  const c = canvas(w, h);
+  const ctx = ctxOf(c);
+  ctx.drawImage(img, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const on = new Uint8Array(w * h);
+  let n = 0, mx = 0, my = 0;
+  for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 60) { on[i] = 1; n++; mx += i % w; my += (i / w) | 0; }
+  if (!n) return { components: 0, kind: "side", toe: { x: 1, y: 0 } };
+  mx /= n; my /= n;
+
+  // Parça sayısı (küçük kırıntılar hariç)
+  const seen = new Uint8Array(w * h);
+  let components = 0;
+  const q = new Int32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (!on[i] || seen[i]) continue;
+    let qh = 0, qt = 0, size = 0;
+    q[qt++] = i; seen[i] = 1;
+    while (qh < qt) {
+      const j = q[qh++]; size++;
+      const x = j % w;
+      for (const k of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) {
+        if (k >= 0 && k < w * h && on[k] && !seen[k]) { seen[k] = 1; q[qt++] = k; }
+      }
+    }
+    if (size > n * 0.12) components++;
+  }
+
+  // Ana eksen (PCA)
+  let cxx = 0, cyy = 0, cxy = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!on[i]) continue;
+    const dx = (i % w) - mx, dy = ((i / w) | 0) - my;
+    cxx += dx * dx; cyy += dy * dy; cxy += dx * dy;
+  }
+  const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+  let v = { x: Math.cos(ang), y: Math.sin(ang) };
+  const deg = Math.abs((ang * 180) / Math.PI);
+  const kind = deg < 28 || deg > 152 ? "side" : "top";
+
+  // Eksenin iki ucu
+  let pmin = Infinity, pmax = -Infinity, ymin = 0, ymax = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!on[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    const p = (x - mx) * v.x + (y - my) * v.y;
+    if (p < pmin) { pmin = p; ymin = y; }
+    if (p > pmax) { pmax = p; ymax = y; }
+  }
+  // Çapraz çekimde burun genelde kameraya yakın (aşağıdaki) uçtadır
+  if (kind === "top" && ymin > ymax) v = { x: -v.x, y: -v.y };
+  return { components, kind, toe: v };
+}
+
+/**
+ * Tek ayakkabıdan sağ/sol çift üretir.
+ *  side: burunlar dışa bakar, topuklar ortada (yandan çekimler için)
+ *  top : burun öne (aşağı) döndürülür, hafif perspektif verilir, burunlar hafif dışa açılır
+ */
+export async function makeShoePair(src, kind = "side") {
   const img = await loadImage(src);
   const w = img.naturalWidth, h = img.naturalHeight;
+
+  if (kind === "top") {
+    const info = await analyzeShoe(src);
+    // burun vektörünü (0,1) yönüne çevir
+    const rot = Math.PI / 2 - Math.atan2(info.toe.y, info.toe.x);
+    const r = rotated(img, rot, w, h);
+    // perspektif: önden bakışa yaklaştırmak için dikeyde bas
+    const squash = 0.62;
+    const sh = canvas(r.width, r.height * squash);
+    sh.getContext("2d").drawImage(r, 0, 0, sh.width, sh.height);
+    const tilt = (12 * Math.PI) / 180;
+    const right = rotated(sh, -tilt, sh.width, sh.height);   // burun sağa-aşağı
+    const mirror = canvas(sh.width, sh.height);
+    const mctx = mirror.getContext("2d");
+    mctx.translate(sh.width, 0); mctx.scale(-1, 1); mctx.drawImage(sh, 0, 0);
+    const left = rotated(mirror, tilt, sh.width, sh.height); // burun sola-aşağı
+    const gap = Math.round(sh.width * 0.08);
+    const out = canvas(left.width + right.width + gap, Math.max(left.height, right.height));
+    const o = out.getContext("2d");
+    o.drawImage(left, 0, out.height - left.height);
+    o.drawImage(right, left.width + gap, out.height - right.height);
+    return { src: out.toDataURL("image/png"), w: out.width, h: out.height };
+  }
+
   const c0 = canvas(w, h);
   const x0 = ctxOf(c0);
   x0.drawImage(img, 0, 0);
