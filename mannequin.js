@@ -35,10 +35,10 @@ const HEAD = "M200 42 C222 42 232 60 232 81 C232 99 225 113 214 121.5 C208 126.4
 
 // Bacak + önden görünen ayak: incelen bilek, dışa doğru genişleyen ayak, parmak sırası
 const LEG_R =
-  "M270 466 C278 540 262 616 246 662 C252 700 246 770 228 828 " +
-  "C230 836 232 842 235 852 C238 860 238 869 233 873 C226 877 213 878 206 875 " +
-  "C201 872 201 862 203 852 C204 844 206 837 207 828 " +
-  "C204 780 214 720 211 664 C210 610 206 548 201 498 Z";
+  "M270 466 C278 540 262 616 246 662 C250 700 244 770 226 828 " +
+  "C227.6 836 228.8 843 230.4 852 C232 860 232 868 228.6 872 C223 876 214.6 876.6 210 874 " +
+  "C206.6 871.6 206.4 862 207.2 852 C207.8 844 208.4 836 208.6 828 " +
+  "C206 780 213 720 211 664 C210 610 206 548 201 498 Z";
 
 const NECK = "M187 112 C188 130 186 150 184 164 L216 164 C214 150 212 130 213 112 Z";
 
@@ -175,26 +175,26 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <ellipse cx="172" cy="664" rx="12" ry="9" fill="${s.light}" opacity=".45" ${soft(3)}/>
     <path d="M218 676 Q228 682 238 676" fill="none" stroke="${s.deep}" stroke-opacity=".25" stroke-width="2" ${soft(2)}/>
     <path d="M162 676 Q172 682 182 676" fill="none" stroke="${s.deep}" stroke-opacity=".25" stroke-width="2" ${soft(2)}/>
-    <!-- ayaklar: ayak bileği kemikleri, ayak üstü ışığı, parmaklar ve tırnaklar -->
+    <!-- ayaklar (ince): ayak bileği kemikleri, ayak üstü ışığı, parmaklar ve tırnaklar -->
     ${[false, true].map((m) => {
       const X = (x) => (m ? 400 - x : x);
       return `
-      <ellipse cx="${X(229)}" cy="834" rx="3" ry="4" fill="${s.light}" opacity=".55" ${soft(1)}/>
-      <ellipse cx="${X(206)}" cy="830" rx="2.6" ry="3.6" fill="${s.light}" opacity=".45" ${soft(1)}/>
-      <ellipse cx="${X(219)}" cy="852" rx="7" ry="12" fill="${s.light}" opacity=".4" ${soft(3)}/>
-      <path d="M${X(206)} 842 C${X(205)} 852 ${X(205)} 862 ${X(207)} 870" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="2" ${soft(1.5)}/>
-      <g fill="none" stroke="${s.deep}" stroke-opacity=".38" stroke-width=".8" stroke-linecap="round">
-        <path d="M${X(214)} 868 Q${X(214.5)} 873 ${X(214)} 876.5"/>
-        <path d="M${X(219.5)} 868.5 Q${X(220)} 873 ${X(219.8)} 876.6"/>
-        <path d="M${X(224.5)} 868.5 Q${X(225)} 872.5 ${X(225)} 876"/>
-        <path d="M${X(229)} 868 Q${X(229.6)} 871.5 ${X(229.8)} 874.6"/>
+      <ellipse cx="${X(226.4)}" cy="834" rx="2.4" ry="3.6" fill="${s.light}" opacity=".55" ${soft(1)}/>
+      <ellipse cx="${X(208.6)}" cy="830" rx="2.2" ry="3.2" fill="${s.light}" opacity=".45" ${soft(1)}/>
+      <ellipse cx="${X(218.6)}" cy="853" rx="5" ry="11" fill="${s.light}" opacity=".4" ${soft(3)}/>
+      <path d="M${X(208.4)} 842 C${X(207.8)} 852 ${X(207.8)} 862 ${X(209.4)} 870" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.6" ${soft(1.5)}/>
+      <g fill="none" stroke="${s.deep}" stroke-opacity=".38" stroke-width=".7" stroke-linecap="round">
+        <path d="M${X(214.6)} 868.4 Q${X(215)} 872.6 ${X(214.8)} 875.8"/>
+        <path d="M${X(218.8)} 868.6 Q${X(219.2)} 872.6 ${X(219.1)} 875.9"/>
+        <path d="M${X(222.6)} 868.4 Q${X(223)} 872 ${X(223)} 875.3"/>
+        <path d="M${X(226.2)} 867.8 Q${X(226.7)} 871 ${X(226.9)} 873.8"/>
       </g>
-      <ellipse cx="${X(209.5)}" cy="873" rx="2.6" ry="1.8" fill="${s.light}" opacity=".7"/>
-      <ellipse cx="${X(217)}" cy="874.2" rx="1.5" ry="1.1" fill="${s.light}" opacity=".6"/>
-      <ellipse cx="${X(222.4)}" cy="874.2" rx="1.3" ry="1" fill="${s.light}" opacity=".6"/>
-      <ellipse cx="${X(227.2)}" cy="873.4" rx="1.2" ry=".9" fill="${s.light}" opacity=".55"/>
-      <ellipse cx="${X(231.4)}" cy="872" rx="1" ry=".8" fill="${s.light}" opacity=".5"/>
-      <path d="M${X(205)} 874 C${X(214)} 879 ${X(226)} 879 ${X(234)} 873" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="1.2" ${soft(0.6)}/>`;
+      <ellipse cx="${X(212)}" cy="872.6" rx="2.1" ry="1.6" fill="${s.light}" opacity=".7"/>
+      <ellipse cx="${X(217)}" cy="873.8" rx="1.2" ry=".95" fill="${s.light}" opacity=".6"/>
+      <ellipse cx="${X(221)}" cy="873.7" rx="1.1" ry=".9" fill="${s.light}" opacity=".6"/>
+      <ellipse cx="${X(224.7)}" cy="873" rx="1" ry=".8" fill="${s.light}" opacity=".55"/>
+      <ellipse cx="${X(228)}" cy="871.6" rx=".85" ry=".7" fill="${s.light}" opacity=".5"/>
+      <path d="M${X(208)} 873.6 C${X(214)} 878 ${X(224)} 878 ${X(231)} 872.6" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="1.1" ${soft(0.6)}/>`;
     }).join("")}
 `;
 
@@ -220,8 +220,8 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <path d="M218 664 Q228 670 238 664" fill="none" stroke="${s.deep}" stroke-opacity=".3" stroke-width="2" ${soft(2)}/>
     <path d="M162 664 Q172 670 182 664" fill="none" stroke="${s.deep}" stroke-opacity=".3" stroke-width="2" ${soft(2)}/>
     <!-- topuk -->
-    <ellipse cx="216" cy="866" rx="7" ry="5" fill="${s.light}" opacity=".5" ${soft(2)}/>
-    <ellipse cx="184" cy="866" rx="7" ry="5" fill="${s.light}" opacity=".5" ${soft(2)}/>`;
+    <ellipse cx="219" cy="866" rx="5.4" ry="4.6" fill="${s.light}" opacity=".5" ${soft(2)}/>
+    <ellipse cx="181" cy="866" rx="5.4" ry="4.6" fill="${s.light}" opacity=".5" ${soft(2)}/>`;
 
   return `
   <defs>
@@ -277,8 +277,8 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
   <!-- zemin gölgesi -->
   <ellipse cx="200" cy="878" rx="96" ry="10" fill="#000" opacity=".12" ${soft(6)}/>
   <ellipse cx="200" cy="877" rx="52" ry="5" fill="#000" opacity=".2" ${soft(3)}/>
-  <ellipse cx="180" cy="877" rx="18" ry="2.6" fill="#000" opacity=".22" ${soft(1.5)}/>
-  <ellipse cx="220" cy="877" rx="18" ry="2.6" fill="#000" opacity=".22" ${soft(1.5)}/>
+  <ellipse cx="${400 - 219 * BODY_T.a - BODY_T.e}" cy="877" rx="14" ry="2.4" fill="#000" opacity=".22" ${soft(1.5)}/>
+  <ellipse cx="${219 * BODY_T.a + BODY_T.e}" cy="877" rx="14" ry="2.4" fill="#000" opacity=".22" ${soft(1.5)}/>
 
   ${hairBackSVG(view, hair.style, hair.color)}
   <g class="scarf-under"></g>
@@ -324,11 +324,11 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
       <ellipse cx="236" cy="726" rx="7" ry="30" fill="${s.light}" opacity=".3" ${soft(5)}/>
       <ellipse cx="164" cy="726" rx="7" ry="30" fill="${s.light}" opacity=".35" ${soft(5)}/>
       <!-- bilek ve ayak bileği -->
-      <ellipse cx="216" cy="832" rx="9" ry="4" fill="${s.deep}" opacity=".18" ${soft(2)}/>
-      <ellipse cx="184" cy="832" rx="9" ry="4" fill="${s.deep}" opacity=".18" ${soft(2)}/>
+      <ellipse cx="217" cy="830" rx="7" ry="3.4" fill="${s.deep}" opacity=".16" ${soft(2)}/>
+      <ellipse cx="183" cy="830" rx="7" ry="3.4" fill="${s.deep}" opacity=".16" ${soft(2)}/>
       <!-- dış kontur (yumuşak) -->
-      <path d="M270 466 C278 540 262 616 246 662 C252 700 246 770 228 832" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.4" ${soft(0.6)}/>
-      <path d="M130 466 C122 540 138 616 154 662 C148 700 154 770 172 832" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.4" ${soft(0.6)}/>
+      <path d="M270 466 C278 540 262 616 246 662 C250 700 244 770 226 828" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.4" ${soft(0.6)}/>
+      <path d="M130 466 C122 540 138 616 154 662 C150 700 156 770 174 828" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.4" ${soft(0.6)}/>
     </g>
     <path d="${NECK}" fill="url(#${id}-skin)"/>
     <path d="${TORSO}" fill="url(#${id}-skin)"/>
