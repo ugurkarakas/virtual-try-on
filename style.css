@@ -456,3 +456,31 @@ body.editing .layer.selected { cursor: grab; }
 @media (max-width: 899px) {
   body.editing.adjust-visible .stage-done, body.editing.adjust-visible .stage-hint { display: none; }
 }
+
+/* ---------- Kompakt başlık: odak manken ve ürünlerde ---------- */
+:root { --topbar-h: 58px; }
+.topbar { height: 46px; margin: 6px 10px 0; border-radius: 14px; padding: 0 5px 0 6px; box-shadow: 0 3px 14px rgba(60, 36, 30, .1); }
+.monogram { width: 30px; height: 30px; }
+.monogram svg { width: 16px; height: 16px; }
+.wm-title { font-size: 16px; }
+.wm-sub { display: none; }
+.icon-round { width: 34px; height: 34px; }
+.icon-round svg { width: 17px; height: 17px; }
+.topbar .btn { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+.save-btn { gap: 5px; }
+@media (max-width: 899px) {
+  .topbar { height: 40px; margin: 4px 6px 0; border-radius: 12px; padding: 0 3px 0 4px; }
+  .monogram { width: 26px; height: 26px; }
+  .monogram svg { width: 14px; height: 14px; }
+  .wm-title { font-size: 14.5px; }
+  .icon-round { width: 32px; height: 32px; }
+  .save-btn { width: 32px; min-height: 32px; padding: 0 !important; border-radius: 50%; }
+  .save-label { display: none; }
+  .stage-area { gap: 4px; padding-top: 6px; }
+  .seg { min-height: 28px; padding: 4px 12px; font-size: 12.5px; }
+  .scene-caption { font-size: 17px; margin-bottom: -2px; }
+}
+
+@media (min-width: 900px) {
+  .stage { height: calc(100dvh - var(--topbar-h) - 128px); }
+}

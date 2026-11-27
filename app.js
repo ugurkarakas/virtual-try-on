@@ -1,10 +1,10 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127143701";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127143701";
-import { DEMO_ITEMS } from "./demo.js?v=20261127143701";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127143701";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127143701";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127143701";
-import { saveState, loadState } from "./storage.js?v=20261127143701";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127143849";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127143849";
+import { DEMO_ITEMS } from "./demo.js?v=20261127143849";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127143849";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127143849";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127143849";
+import { saveState, loadState } from "./storage.js?v=20261127143849";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -1297,7 +1297,12 @@ async function init() {
   $("#btn-save").onclick = () => saveLook().catch((e) => { console.error(e); toast("Kombin kaydedilemedi"); });
   $("#btn-download").onclick = () => exportPNG().catch((e) => { console.error(e); toast("PNG oluşturulamadı"); });
   renderAll();
-  if (!state.items.length) addDemo();
+  // İlk açılışta örnek ürünleri bir kez ekle (hazır atkı dolabı "dolu" saydırmasın)
+  if (!state.demoSeeded) {
+    if (!state.items.some((i) => !i.builtin)) await addDemo();
+    state.demoSeeded = true;
+    persist();
+  }
 }
 
 init();

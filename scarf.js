@@ -66,8 +66,23 @@ function frontSVG(color, pattern) {
   const piece = (path, extra = "") => `<path d="${path}" fill="${d.fill}"/><path d="${path}" fill="url(#sh)" ${extra}/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 260" width="480" height="780">
   ${d.defs}
-  <!-- boynun arkasında kalan kısım -->
-  <path d="M28 36 C48 12 112 12 132 36 L124 46 C104 30 56 30 36 46 Z" fill="${d.dark}"/>
+  <!-- boynun arkasından dolanan kısım: boyun hizası açık, boyun önde kalır -->
+  <defs>
+    <linearGradient id="ng" x1="0" x2="160" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/><stop offset="${(60 / 160).toFixed(3)}" stop-color="#fff"/>
+      <stop offset="${(67 / 160).toFixed(3)}" stop-color="#000"/><stop offset="${(93 / 160).toFixed(3)}" stop-color="#000"/>
+      <stop offset="${(100 / 160).toFixed(3)}" stop-color="#fff"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="neckgap" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="80">
+      <rect width="160" height="80" fill="url(#ng)"/>
+    </mask>
+  </defs>
+  <g mask="url(#neckgap)">
+    <path d="M12 44 C26 22 56 14 80 14 C104 14 134 22 148 44 L140 52 C122 34 102 27 80 27 C58 27 38 34 20 52 Z" fill="${d.fill}"/>
+    <path d="M12 44 C26 22 56 14 80 14 C104 14 134 22 148 44 L140 52 C122 34 102 27 80 27 C58 27 38 34 20 52 Z" fill="#000" opacity=".32"/>
+    <path d="M18 40 C34 24 58 18 80 18" fill="none" stroke="${d.light}" stroke-opacity=".35" stroke-width="1.6"/>
+  </g>
+
   <!-- arkadaki uç (kısa) -->
   ${piece("M72 100 C78 140 86 176 92 210 L118 202 C108 168 96 132 86 98 Z")}
   <path d="M72 100 C78 140 86 176 92 210 L118 202 C108 168 96 132 86 98 Z" fill="#000" opacity=".18"/>
