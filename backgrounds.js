@@ -5,8 +5,8 @@ export const BACKDROPS = {
   solid: { label: "Düz renk" },
 };
 
-function beach() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMid slice">
+function beach(par = "xMidYMid slice") {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="${par}">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#d9f0f7"/>
@@ -47,8 +47,8 @@ function beach() {
 </svg>`;
 }
 
-function studio() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMid slice">
+function studio(par = "xMidYMid slice") {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="${par}">
   <defs>
     <radialGradient id="g" cx="0.5" cy="0.38" r="0.75">
       <stop offset="0" stop-color="#fbf8f4"/><stop offset="1" stop-color="#e4dbd0"/>
@@ -63,11 +63,14 @@ function studio() {
 }
 
 const cache = {};
-export function backdropDataURL(key) {
+/** stretch=true: tam sayfa fonu için oranı serbest (geniş ekranı doldurur). */
+export function backdropDataURL(key, stretch = false) {
   if (key === "solid" || !BACKDROPS[key]) return null;
-  if (!cache[key]) {
-    const svg = key === "beach" ? beach() : studio();
-    cache[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  const ck = key + (stretch ? ":s" : "");
+  if (!cache[ck]) {
+    const par = stretch ? "none" : "xMidYMid slice";
+    const svg = key === "beach" ? beach(par) : studio(par);
+    cache[ck] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
-  return cache[key];
+  return cache[ck];
 }

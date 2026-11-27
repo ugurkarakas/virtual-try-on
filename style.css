@@ -231,6 +231,22 @@ button { font: inherit; color: inherit; }
 .backdrops { display: flex; gap: 6px; flex-wrap: wrap; }
 .backdrops .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 .stage { background-size: cover; background-position: center; }
+
+/* Tüm sayfa fonu (plaj/stüdyo seçiliyken) */
+.page-bg {
+  position: fixed; inset: 0; z-index: -1;
+  background-size: 100% 100%; background-repeat: no-repeat;
+  pointer-events: none;
+}
+body.has-backdrop { background: transparent; }
+body.has-backdrop .stage { background: transparent !important; box-shadow: none; }
+body.has-backdrop .topbar { background: rgba(255,255,255,.55); border-bottom-color: rgba(255,255,255,.4); }
+body.has-backdrop .view-toggle { background: rgba(255,255,255,.55); backdrop-filter: blur(8px); }
+body.has-backdrop .stage-empty { background: rgba(255,255,255,.75); }
+@media (min-width: 900px) {
+  body.has-backdrop .sheet { background: rgba(255,255,255,.88); backdrop-filter: blur(12px); border-color: rgba(255,255,255,.6); }
+  body.has-backdrop .tabs { background: transparent; }
+}
 .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
 .swatch {
   width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;

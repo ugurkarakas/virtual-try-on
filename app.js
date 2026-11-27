@@ -101,6 +101,8 @@ function renderMannequin() {
   const svg = $("#mannequin");
   const img = $("#mannequin-img");
   if (custom) {
+    const active = state.mannequins.find((x) => x.id === state.activeMannequin);
+    if (active?.noCors) img.removeAttribute("crossorigin"); else img.setAttribute("crossorigin", "anonymous");
     img.src = custom;
     img.hidden = false;
     svg.style.display = "none";
@@ -112,8 +114,10 @@ function renderMannequin() {
   }
   const stage = $("#stage");
   stage.style.backgroundColor = state.bg;
-  const bd = backdropDataURL(state.backdrop);
-  stage.style.backgroundImage = bd ? `url("${bd}")` : "none";
+  stage.style.backgroundImage = "none";
+  const bd = backdropDataURL(state.backdrop, true);
+  $("#page-bg").style.backgroundImage = bd ? `url("${bd}")` : "none";
+  document.body.classList.toggle("has-backdrop", !!bd);
 }
 
 /* ---------------- katmanlar ---------------- */
@@ -332,6 +336,13 @@ function renderMannequins(grid) {
   };
   grid.appendChild(add);
 
+  const link = document.createElement("button");
+  link.type = "button";
+  link.className = "tile add mq";
+  link.innerHTML = `<span class="plus">🔗</span><span>Bağlantıdan ekle</span><span style="font-size:11px">ön + arka görsel URL'si</span>`;
+  link.onclick = addMannequinFromUrl;
+  grid.appendChild(link);
+
   const def = document.createElement("button");
   def.type = "button";
   def.className = "tile mq" + (state.activeMannequin ? "" : " active");
@@ -373,6 +384,34 @@ function renderMannequins(grid) {
     };
     grid.appendChild(t);
   }
+}
+
+async function addMannequinFromUrl() {
+  const front = prompt("Ön manken görselinin bağlantısı (https://…png):");
+  if (!front) return;
+  const back = prompt("Arka manken görselinin bağlantısı (yoksa boş bırak):") || null;
+  toast("Görseller kontrol ediliyor…", 6000);
+  const urls = [front.trim(), back ? back.trim() : null].filter(Boolean);
+  let noCors = false;
+  try {
+    for (const u of urls) await loadImage(u);
+  } catch {
+    // Site CORS izni vermiyorsa görsel yine gösterilebilir ama PNG'ye eklenemez
+    try {
+      for (const u of urls) await loadImage(u, { cors: false });
+      noCors = true;
+    } catch {
+      toast("Görsel açılamadı. Bağlantıyı kontrol et.", 4000);
+      return;
+    }
+  }
+  const m = { id: uid(), name: `Manken ${state.mannequins.length + 1}`, front: urls[0], back: back ? urls[1] : null, noCors };
+  if (noCors) setTimeout(() => toast("Bu site dışarıdan çizime izin vermiyor: manken ekranda görünür ama PNG/kombin görseline eklenmez.", 5000), 2600);
+  state.mannequins.push(m);
+  state.activeMannequin = m.id;
+  state.view = "front";
+  syncView(); renderAll(); persist(true);
+  toast(`${m.name} kaydedildi ve seçildi.`);
 }
 
 async function shrinkDataURL(file, max = 1400) {
@@ -810,12 +849,13 @@ async function renderCanvas() {
   if (bd) ctx.drawImage(await loadImage(bd), 0, 0, VB_W, VB_H);
 
   const custom = mannequinSrc();
-  if (custom) {
-    const m = await loadImage(custom);
+  let m = null;
+  if (custom) m = await loadImage(custom).catch(() => null);
+  if (m) {
     const s = Math.min(VB_W / m.naturalWidth, VB_H / m.naturalHeight);
     const w = m.naturalWidth * s, h = m.naturalHeight * s;
     ctx.drawImage(m, (VB_W - w) / 2, (VB_H - h) / 2, w, h);
-  } else {
+  } else if (!custom) {
     const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${VB_W * S}" height="${VB_H * S}">${mannequinSVG(state.view, state.skin)}</svg>`;
     const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
     const m = await loadImage(url);

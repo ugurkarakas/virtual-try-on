@@ -11,10 +11,11 @@ export function readFileAsDataURL(file) {
   });
 }
 
-export function loadImage(src) {
+export function loadImage(src, { cors = true } = {}) {
   return new Promise((res, rej) => {
     const i = new Image();
     i.decoding = "async";
+    if (cors && /^https?:/i.test(src)) i.crossOrigin = "anonymous";
     i.onload = () => res(i);
     i.onerror = () => rej(new Error("Görsel açılamadı (desteklenmeyen format olabilir, örn. HEIC)"));
     i.src = src;
