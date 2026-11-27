@@ -164,8 +164,9 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <ellipse cx="200" cy="392" rx="2.2" ry="3.4" fill="${s.deep}" opacity=".45" ${soft(1)}/>
     <ellipse cx="200" cy="430" rx="36" ry="22" fill="${s.light}" opacity=".18" ${soft(7)}/>
     <!-- kalça çizgisi -->
-    <path d="M150 440 Q176 472 196 498" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="3" ${soft(3)}/>
-    <path d="M250 440 Q224 472 204 498" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="3" ${soft(3)}/>
+    <path d="M146 444 Q174 474 196 500" fill="none" stroke="${s.deep}" stroke-opacity=".16" stroke-width="5" ${soft(5)}/>
+    <path d="M254 444 Q226 474 204 500" fill="none" stroke="${s.deep}" stroke-opacity=".16" stroke-width="5" ${soft(5)}/>
+    <ellipse cx="200" cy="470" rx="30" ry="18" fill="${s.light}" opacity=".2" ${soft(7)}/>
     <!-- dizler -->
     <ellipse cx="228" cy="664" rx="12" ry="9" fill="${s.light}" opacity=".45" ${soft(3)}/>
     <ellipse cx="172" cy="664" rx="12" ry="9" fill="${s.light}" opacity=".45" ${soft(3)}/>
@@ -225,6 +226,19 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <clipPath id="${id}-clip">${body}</clipPath>
     <clipPath id="${id}-armclip"><path d="${ARM_R}"/><path d="${mirror(ARM_R)}"/></clipPath>
     <clipPath id="${id}-armR">${limbR}</clipPath>
+    <clipPath id="${id}-legRc"><path d="${LEG_R}"/></clipPath>
+    <clipPath id="${id}-legLc"><path d="${mirror(LEG_R)}"/></clipPath>
+    <clipPath id="${id}-legsc"><path d="${LEG_R}"/><path d="${mirror(LEG_R)}"/></clipPath>
+    <linearGradient id="${id}-fadeY" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="470" y2="560">
+      <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="${id}-legfade" maskUnits="userSpaceOnUse" x="80" y="430" width="240" height="470">
+      <rect x="80" y="430" width="240" height="470" fill="url(#${id}-fadeY)"/>
+    </mask>
+    ${[["R", 200, 282], ["L", 200, 118]].map(([sd, x1, x2]) => `<linearGradient id="${id}-leg${sd}" gradientUnits="userSpaceOnUse" x1="${x1}" x2="${x2}" y1="0" y2="0">
+      <stop offset="0" stop-color="${s.deep}" stop-opacity=".32"/><stop offset="0.25" stop-color="${s.deep}" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="${s.light}" stop-opacity=".45"/><stop offset="0.78" stop-color="${s.base}" stop-opacity="0"/>
+      <stop offset="1" stop-color="${s.deep}" stop-opacity=".42"/></linearGradient>`).join("")}
     <clipPath id="${id}-armL">${limbL}</clipPath>
     <linearGradient id="${id}-skin" gradientUnits="userSpaceOnUse" x1="86" x2="314" y1="0" y2="0">
       <stop offset="0" stop-color="${s.shade}"/><stop offset="0.16" stop-color="${s.base}"/>
@@ -235,7 +249,7 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
       <stop offset="0" stop-color="${s.deep}" stop-opacity="0"/><stop offset="0.3" stop-color="${s.deep}" stop-opacity="0"/>
       <stop offset="0.55" stop-color="${s.light}" stop-opacity=".5"/><stop offset="0.78" stop-color="${s.base}" stop-opacity=".1"/>
       <stop offset="1" stop-color="${s.deep}" stop-opacity=".45"/></linearGradient>`).join("")}
-    ${[1, 1.5, 2, 3, 4, 6, 7, 10].map((b) => `<filter id="${fid(b)}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${b}"/></filter>`).join("")}
+    ${[0.6, 1, 1.5, 2, 3, 4, 5, 6, 7, 10].map((b) => `<filter id="${fid(b)}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${b}"/></filter>`).join("")}
   </defs>
 
   <!-- zemin gölgesi -->
@@ -267,8 +281,30 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
       <path d="M290 208 C292 250 289 300 294 336 C300 380 308 440 309 476" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="1.6" ${soft(0.6)}/>
       <path d="M110 208 C108 250 111 300 106 336 C100 380 92 440 91 476" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="1.6" ${soft(0.6)}/>
     </g>
-    <path d="${LEG_R}" fill="url(#${id}-leg)" ${edge}/>
-    <path d="${mirror(LEG_R)}" fill="url(#${id}-leg)" ${edge}/>
+    <path d="${LEG_R}" fill="url(#${id}-skin)"/>
+    <path d="${mirror(LEG_R)}" fill="url(#${id}-skin)"/>
+    <g mask="url(#${id}-legfade)">
+      <rect x="196" y="440" width="90" height="450" fill="url(#${id}-legR)" clip-path="url(#${id}-legRc)"/>
+      <rect x="114" y="440" width="90" height="450" fill="url(#${id}-legL)" clip-path="url(#${id}-legLc)"/>
+    </g>
+    <g clip-path="url(#${id}-legsc)">
+      <!-- iç bacak gölgesi ve bacak arası -->
+      <ellipse cx="200" cy="512" rx="10" ry="22" fill="${s.deep}" opacity=".3" ${soft(6)}/>
+      <path d="M206 520 C210 600 212 660 210 720" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="6" ${soft(5)}/>
+      <path d="M194 520 C190 600 188 660 190 720" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="6" ${soft(5)}/>
+      <!-- uyluk ışığı -->
+      <ellipse cx="238" cy="560" rx="12" ry="46" fill="${s.light}" opacity=".3" ${soft(7)}/>
+      <ellipse cx="162" cy="560" rx="12" ry="46" fill="${s.light}" opacity=".35" ${soft(7)}/>
+      <!-- baldır ışığı -->
+      <ellipse cx="236" cy="726" rx="7" ry="30" fill="${s.light}" opacity=".3" ${soft(5)}/>
+      <ellipse cx="164" cy="726" rx="7" ry="30" fill="${s.light}" opacity=".35" ${soft(5)}/>
+      <!-- bilek ve ayak bileği -->
+      <ellipse cx="216" cy="832" rx="9" ry="4" fill="${s.deep}" opacity=".18" ${soft(2)}/>
+      <ellipse cx="184" cy="832" rx="9" ry="4" fill="${s.deep}" opacity=".18" ${soft(2)}/>
+      <!-- dış kontur (yumuşak) -->
+      <path d="M270 466 C278 540 262 616 246 662 C252 700 246 770 228 832" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.4" ${soft(0.6)}/>
+      <path d="M130 466 C122 540 138 616 154 662 C148 700 154 770 172 832" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="1.4" ${soft(0.6)}/>
+    </g>
     <path d="${NECK}" fill="url(#${id}-skin)"/>
     <path d="${TORSO}" fill="url(#${id}-skin)"/>
     <g clip-path="url(#${id}-clip)">
