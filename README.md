@@ -69,5 +69,6 @@ Kıyafetlerin ilk yerleşim kutuları `ZONES` içinde, 400×900 koordinatlarına
 | `mannequin.js` | Gerçekçi gölgelendirmeli, tam boy SVG manken (varsayılan) |
 | `demo.js` | Örnek ürünler |
 | `scarf.js` | Hazır bağlamalı atkı (renk/desen) |
+| `icons.js` | Tutarlı SVG çizgi ikon seti |
 | `storage.js` | IndexedDB kalıcılığı |
 | `config.js` | Manken görseli ve yerleşim bölgeleri |

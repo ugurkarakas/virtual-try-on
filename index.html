@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261127150326" />
+  <link rel="stylesheet" href="style.css?v=20261127150713" />
 </head>
 <body>
   <div class="page-bg" id="page-bg" aria-hidden="true"></div>
@@ -108,28 +108,28 @@
         <div class="adjust-head">
           <strong id="adj-title">Parça</strong>
           <div class="adjust-head-actions">
-            <button class="chip" id="adj-more" type="button" aria-expanded="false">İnce ayar</button>
+            <button class="chip ic-chip" id="adj-more" type="button" aria-expanded="false" data-icon="sliders" data-icon-size="15"><span>İnce ayar</span></button>
             <button class="chip dark" id="adj-done" type="button">Tamam</button>
           </div>
         </div>
         <div class="link-row">
-          <span class="link-ic" aria-hidden="true">🛒</span>
+          <span class="link-ic" aria-hidden="true" data-icon="link"></span>
           <input type="url" id="c-link" inputmode="url" placeholder="Ürün linki (alışveriş sayfası)" autocomplete="off" />
-          <a class="chip" id="c-link-open" target="_blank" rel="noopener" hidden>Aç ↗</a>
+          <a class="chip ic-chip" id="c-link-open" target="_blank" rel="noopener" hidden data-icon="external" data-icon-size="14"><span>Aç</span></a>
         </div>
         <div class="link-row">
-          <span class="link-ic" aria-hidden="true">₺</span>
+          <span class="link-ic" aria-hidden="true" data-icon="tag"></span>
           <input type="text" id="c-price" inputmode="decimal" placeholder="Fiyat (örn. 499,90)" autocomplete="off" />
           <button class="chip" id="c-price-fetch" type="button">Fiyatı bul</button>
         </div>
         <div class="adj-quick">
-          <button class="icon-btn" data-act="smaller" aria-label="Küçült">−</button>
-          <button class="icon-btn" data-act="bigger" aria-label="Büyüt">+</button>
-          <button class="icon-btn" data-act="up" aria-label="Yukarı">↑</button>
-          <button class="icon-btn" data-act="down" aria-label="Aşağı">↓</button>
-          <button class="icon-btn" data-act="left" aria-label="Sola">←</button>
-          <button class="icon-btn" data-act="right" aria-label="Sağa">→</button>
-          <button class="icon-btn" data-act="flip" aria-label="Aynala">⇋</button>
+          <button class="icon-btn" data-act="smaller" aria-label="Küçült" data-icon="minus" data-icon-size="20"></button>
+          <button class="icon-btn" data-act="bigger" aria-label="Büyüt" data-icon="plus" data-icon-size="20"></button>
+          <button class="icon-btn" data-act="up" aria-label="Yukarı" data-icon="up" data-icon-size="20"></button>
+          <button class="icon-btn" data-act="down" aria-label="Aşağı" data-icon="down" data-icon-size="20"></button>
+          <button class="icon-btn" data-act="left" aria-label="Sola" data-icon="left" data-icon-size="20"></button>
+          <button class="icon-btn" data-act="right" aria-label="Sağa" data-icon="right" data-icon-size="20"></button>
+          <button class="icon-btn" data-act="flip" aria-label="Aynala" data-icon="flip" data-icon-size="20"></button>
         </div>
         <div class="scarf-opts" id="scarf-opts" hidden>
           <div class="swatches" id="scarf-colors"></div>
@@ -145,11 +145,11 @@
           <label class="range">Döndür <span id="v-rot"></span><input type="range" id="c-rot" min="-45" max="45" /></label>
           <label class="range">Opaklık <span id="v-op"></span><input type="range" id="c-op" min="20" max="100" /></label>
           <div class="row">
-            <label class="btn ghost small file-btn">Arka görsel <input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" id="c-back" /></label>
-            <button class="btn ghost small" id="c-shoe" type="button" hidden>Çift yap</button>
-            <button class="btn ghost small" id="c-reprocess" type="button">Arka planı tekrar sil</button>
-            <button class="btn ghost small" id="c-reset" type="button">Sıfırla</button>
-            <button class="btn danger small" id="c-remove" type="button">Çıkar</button>
+            <label class="btn ghost small file-btn ic-chip" data-icon="image" data-icon-size="15"><span>Arka görsel</span> <input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" id="c-back" /></label>
+            <button class="btn ghost small ic-chip" id="c-shoe" type="button" hidden data-icon="refresh" data-icon-size="15"><span>Çift yap</span></button>
+            <button class="btn ghost small ic-chip" id="c-reprocess" type="button" data-icon="eraser" data-icon-size="15"><span>Arka planı tekrar sil</span></button>
+            <button class="btn ghost small ic-chip" id="c-reset" type="button" data-icon="refresh" data-icon-size="15"><span>Sıfırla</span></button>
+            <button class="btn danger small ic-chip" id="c-remove" type="button" data-icon="hanger" data-icon-size="15"><span>Çıkar</span></button>
           </div>
         </div>
       </div>
@@ -157,16 +157,24 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <dialog class="links-dialog" id="links-dialog">
-    <form method="dialog">
-      <h3 id="links-title">Ürün linkleri</h3>
-      <ul id="links-list"></ul>
-      <p class="links-total" id="links-total"></p>
-      <button class="btn small" value="close">Kapat</button>
-    </form>
+  <dialog class="look-dialog" id="links-dialog" aria-labelledby="ld-title">
+    <div class="ld-head">
+      <img class="ld-thumb" id="ld-thumb" alt="" />
+      <div class="ld-titles">
+        <span class="ld-kicker">Kombin</span>
+        <h3 id="ld-title"></h3>
+        <p class="ld-date" id="ld-date"></p>
+      </div>
+      <button class="ld-close" id="ld-close" type="button" aria-label="Kapat" data-icon="x" data-icon-size="18"></button>
+    </div>
+    <ul class="ld-list" id="links-list"></ul>
+    <div class="ld-foot">
+      <div class="ld-total" id="links-total"></div>
+      <button class="btn primary" id="ld-wear" type="button">Mankene giydir</button>
+    </div>
   </dialog>
   <div class="drop-hint" id="drop-hint">Bırak, dolaba ekleyelim</div>
 
-  <script type="module" src="app.js?v=20261127150326"></script>
+  <script type="module" src="app.js?v=20261127150713"></script>
 </body>
 </html>

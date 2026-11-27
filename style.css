@@ -12,6 +12,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -321,16 +322,54 @@ body.backdrop-paris .page-bg::after { opacity: 1; }
   background: rgba(255,255,255,.92); font-size: 13px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.12);
   display: grid; place-items: center;
 }
-.links-dialog {
-  border: 0; border-radius: 18px; padding: 18px; width: min(92vw, 420px);
-  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+/* Kombin detay penceresi */
+.look-dialog {
+  border: 0; padding: 0; width: min(94vw, 460px); max-height: 86dvh;
+  border-radius: 22px; overflow: hidden; color: var(--ink); background: #fff;
+  box-shadow: 0 30px 80px rgba(20, 12, 10, .35);
 }
-.links-dialog::backdrop { background: rgba(20, 14, 12, .4); }
-.links-dialog h3 { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--ink); }
-.links-dialog ul { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
-.links-dialog li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
-.links-dialog li a { color: #fff; background: var(--ink); padding: 6px 12px; border-radius: 999px; text-decoration: none; font-size: 13px; white-space: nowrap; }
-.links-dialog li .none { color: var(--muted); font-size: 12px; }
+.look-dialog[open] { display: flex; flex-direction: column; animation: ld-in .2s ease-out; }
+@keyframes ld-in { from { transform: translateY(12px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+.look-dialog::backdrop { background: rgba(20, 14, 12, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ld-head {
+  display: flex; gap: 14px; align-items: center; padding: 16px 16px 14px;
+  background: linear-gradient(135deg, #fbf3ee, #f3e6dd); border-bottom: 1px solid var(--line);
+}
+.ld-thumb { width: 58px; height: 84px; object-fit: cover; border-radius: 12px; box-shadow: 0 4px 14px rgba(60, 36, 30, .2); flex: 0 0 auto; background: #eee; }
+.ld-titles { flex: 1; min-width: 0; }
+.ld-kicker { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #a45f50; font-weight: 600; }
+.ld-titles h3 {
+  margin: 2px 0 4px; font: 600 19px/1.2 "Fraunces", Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ld-date { margin: 0; font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ld-date .rel { background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: 11px; }
+.ld-close {
+  align-self: flex-start; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.85); font-size: 20px; line-height: 1; color: var(--ink);
+}
+.ld-list { list-style: none; margin: 0; padding: 6px 16px; overflow-y: auto; }
+.ld-list li { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1ebe5; }
+.ld-list li:last-child { border-bottom: 0; }
+.ld-pimg { width: 48px; height: 48px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); object-fit: contain; padding: 4px; }
+.ld-info { min-width: 0; }
+.ld-cat { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ld-name { display: block; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ld-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.ld-price { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ld-price.muted { font-weight: 500; color: var(--muted); font-size: 12px; }
+.ld-buy {
+  text-decoration: none; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap;
+  background: linear-gradient(135deg, #2a201c, #4a3530); padding: 6px 12px; border-radius: 999px;
+}
+.ld-nolink { font-size: 11.5px; color: var(--muted); }
+.ld-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px calc(14px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--paper);
+}
+.ld-total small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.ld-total b { display: block; font: 700 21px/1.15 "Inter", sans-serif; font-variant-numeric: tabular-nums; }
+.ld-foot .btn { min-height: 42px; }
 
 /* Kombin fiyatı (sahnenin sol altı) */
 .combo-price {
@@ -342,7 +381,6 @@ body.backdrop-paris .page-bg::after { opacity: 1; }
 .combo-price b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .combo-price[hidden] { display: none; }
 @media (min-width: 900px) { .combo-price { left: 0; } }
-.links-total { margin: -4px 0 14px; font-weight: 600; font-size: 15px; }
 .tile.look .price-tag { display: block; font-size: 12px; font-weight: 600; color: #fff; margin-top: 2px; }
 
 /* Atkı seçenekleri */
@@ -562,3 +600,16 @@ body.has-backdrop .view-toggle { background: rgba(255, 255, 255, .55); }
   .view-toggle { right: 0; top: 0; }
   body.editing .stage-done { top: auto; bottom: 10px; right: 0; }
 }
+
+/* ---------- İkon düzeni ---------- */
+.ic { display: block; flex: 0 0 auto; }
+.ic-chip { display: inline-flex; align-items: center; gap: 6px; }
+.icon-btn { display: grid; place-items: center; color: var(--ink); }
+.tile .del, .tile .dl, .tile .ren, .tile .shop { display: grid; place-items: center; color: var(--ink); padding: 0; }
+.tile .shop { width: 28px; height: 28px; border-radius: 50%; }
+.tile.add .plus { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fbeee7; color: var(--accent); }
+.link-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--paper); border: 1px solid var(--line); color: var(--muted); flex: 0 0 auto; }
+.ld-close { display: grid; place-items: center; }
+.ld-when { display: inline-flex; align-items: center; gap: 6px; }
+.ld-buy { display: inline-flex; align-items: center; gap: 5px; }
+.btn.danger .ic { color: var(--danger); }

@@ -1,10 +1,11 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127150326";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127150326";
-import { DEMO_ITEMS } from "./demo.js?v=20261127150326";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127150326";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127150326";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127150326";
-import { saveState, loadState } from "./storage.js?v=20261127150326";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127150713";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127150713";
+import { DEMO_ITEMS } from "./demo.js?v=20261127150713";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127150713";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127150713";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127150713";
+import { icon, hydrateIcons } from "./icons.js?v=20261127150713";
+import { saveState, loadState } from "./storage.js?v=20261127150713";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -369,7 +370,7 @@ function renderGrid() {
   const cat = state.tab;
   const add = document.createElement("label");
   add.className = "tile add";
-  add.innerHTML = `<span class="plus">+</span><span>${CATS[cat].label} yükle</span><input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" multiple />`;
+  add.innerHTML = `<span class="plus">${icon("upload", 24)}</span><span>${CATS[cat].label} yükle</span><input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" multiple />`;
   add.querySelector("input").onchange = (e) => {
     addFiles([...e.target.files], cat);
     e.target.value = "";
@@ -395,8 +396,8 @@ function renderGrid() {
     t.innerHTML = `<img src="${imgFor(item, state.view).src}" alt="" />
       ${worn ? '<span class="badge">Giyili</span>' : ""}
       ${item.builtin ? '<span class="std-badge">Standart · renk seç</span>' : item.back ? '<span class="back-badge">ön + arka</span>' : ""}
-      ${item.builtin ? "" : '<span class="del" role="button" aria-label="Dolaptan sil">×</span>'}
-      ${item.link ? '<span class="shop" role="link" aria-label="Ürün sayfasını aç">🛒</span>' : ""}`;
+      ${item.builtin ? "" : `<span class="del" role="button" aria-label="Dolaptan sil">${icon("x", 15)}</span>`}
+      ${item.link ? `<span class="shop" role="link" aria-label="Ürün sayfasını aç">${icon("cart", 14)}</span>` : ""}`;
     t.onclick = (e) => {
       if (e.target.closest(".del")) { deleteItem(item.id); return; }
       if (e.target.closest(".shop")) { window.open(item.link, "_blank", "noopener"); return; }
@@ -427,10 +428,10 @@ function renderLooks(grid) {
     t.setAttribute("aria-label", `${look.name} kombinini mankene giydir`);
     t.innerHTML = `<img src="${look.image}" alt="" />
       <span class="meta"><b>${escapeHtml(look.name)}</b>${fmtDate(look.date)}${(() => { const s = sumPrices(lookLinks(look)); return s ? `<span class="price-tag">${fmtPrice(s.total)}</span>` : ""; })()}</span>
-      <span class="dl" role="button" aria-label="PNG indir">⇩</span>
-      <span class="ren" role="button" aria-label="İsmini değiştir">✎</span>
-      ${lookLinks(look).some((l) => l.url || l.price != null) ? '<span class="shop" role="button" aria-label="Ürün linkleri ve fiyat">🛒</span>' : ""}
-      <span class="del" role="button" aria-label="Kombini sil">×</span>`;
+      <span class="dl" role="button" aria-label="PNG indir">${icon("download", 15)}</span>
+      <span class="ren" role="button" aria-label="İsmini değiştir">${icon("pencil", 14)}</span>
+      ${lookLinks(look).some((l) => l.url || l.price != null) ? `<span class="shop" role="button" aria-label="Ürün linkleri ve fiyat">${icon("cart", 14)}</span>` : ""}
+      <span class="del" role="button" aria-label="Kombini sil">${icon("x", 15)}</span>`;
     t.onclick = (e) => {
       if (e.target.closest(".del")) {
         if (confirm(`“${look.name}” kombini silinsin mi?`)) {
@@ -470,27 +471,43 @@ function renderComboPrice() {
   if (sum) box.innerHTML = `Kombin fiyatı<b>${fmtPrice(sum.total)}</b>${sum.count < sum.of ? `<small>${sum.of - sum.count} üründe fiyat yok</small>` : ""}`;
 }
 
+function fmtLongDate(t) {
+  return new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long", hour: "2-digit", minute: "2-digit" });
+}
+function fmtRelative(t) {
+  const rtf = new Intl.RelativeTimeFormat("tr", { numeric: "auto" });
+  const diff = (t - Date.now()) / 1000;
+  const steps = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
+  for (const [unit, sec] of steps) if (Math.abs(diff) >= sec) return rtf.format(Math.round(diff / sec), unit);
+  return "az önce";
+}
+
+let dialogLook = null;
 function showLookLinks(look) {
-  $("#links-title").textContent = `${look.name} · ürünler`;
+  dialogLook = look;
+  $("#ld-thumb").src = look.image;
+  $("#ld-title").textContent = look.name;
+  $("#ld-date").innerHTML = `<span class="ld-when">${icon("calendar", 14)} ${escapeHtml(fmtLongDate(look.date))}</span><span class="rel">${escapeHtml(fmtRelative(look.date))}</span>`;
   const ul = $("#links-list");
   ul.innerHTML = "";
   for (const l of lookLinks(look)) {
+    const it = itemById(look.worn[l.cat]);
     const li = document.createElement("li");
-    const label = document.createElement("span");
-    label.textContent = `${CATS[l.cat].label}: ${l.name}`;
-    li.appendChild(label);
-    if (l.url) {
-      const a = document.createElement("a");
-      a.href = l.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Satın al ↗";
-      li.appendChild(a);
-    } else {
-      const sp = document.createElement("span"); sp.className = "none"; sp.textContent = "link yok"; li.appendChild(sp);
-    }
-    if (l.price != null) label.textContent += ` · ${fmtPrice(l.price)}`;
+    li.innerHTML = `
+      <img class="ld-pimg" alt="" src="${it ? (it.builtin === "scarf" ? it.front.src : imgFor(it, "front").src) : ""}" />
+      <div class="ld-info"><span class="ld-cat">${CATS[l.cat].label}</span><span class="ld-name"></span></div>
+      <div class="ld-right">
+        ${l.price != null ? `<span class="ld-price">${fmtPrice(l.price)}</span>` : '<span class="ld-price muted">Fiyat yok</span>'}
+        ${l.url ? `<a class="ld-buy" target="_blank" rel="noopener">Satın al ${icon("external", 13)}</a>` : '<span class="ld-nolink">Link yok</span>'}
+      </div>`;
+    li.querySelector(".ld-name").textContent = l.name;
+    if (l.url) li.querySelector(".ld-buy").href = l.url;
     ul.appendChild(li);
   }
   const sum = sumPrices(lookLinks(look));
-  $("#links-total").textContent = sum ? `Kombin fiyatı: ${fmtPrice(sum.total)}${sum.count < sum.of ? ` (${sum.of - sum.count} üründe fiyat yok)` : ""}` : "";
+  $("#links-total").innerHTML = sum
+    ? `<small>KOMBİN FİYATI</small><b>${fmtPrice(sum.total)}</b>${sum.count < sum.of ? `<small>${sum.of - sum.count} üründe fiyat yok</small>` : ""}`
+    : `<small>KOMBİN FİYATI</small><b>—</b><small>Ürünlere fiyat eklenmemiş</small>`;
   $("#links-dialog").showModal();
 }
 
@@ -530,14 +547,14 @@ async function saveLook() {
   persist(true);
   renderTabs();
   if (state.tab === "looks") renderGrid();
-  toast(`“${state.looks[state.looks.length - 1].name}” kaydedildi → Kombinlerim`);
+  toast(`“${state.looks[state.looks.length - 1].name}” kombinlerine kaydedildi.`);
 }
 
 /* ---------------- manken koleksiyonu ---------------- */
 function renderMannequins(grid) {
   const add = document.createElement("label");
   add.className = "tile add mq";
-  add.innerHTML = `<span class="plus">+</span><span>Manken fotoğrafı ekle</span><input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" />`;
+  add.innerHTML = `<span class="plus">${icon("upload", 24)}</span><span>Manken fotoğrafı ekle</span><input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" />`;
   add.querySelector("input").onchange = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
@@ -554,7 +571,7 @@ function renderMannequins(grid) {
   const link = document.createElement("button");
   link.type = "button";
   link.className = "tile add mq";
-  link.innerHTML = `<span class="plus">🔗</span><span>Bağlantıdan ekle</span><span style="font-size:11px">ön + arka görsel URL'si</span>`;
+  link.innerHTML = `<span class="plus">${icon("link", 24)}</span><span>Bağlantıdan ekle</span><span style="font-size:11px">ön + arka görsel URL'si</span>`;
   link.onclick = addMannequinFromUrl;
   grid.appendChild(link);
 
@@ -588,7 +605,7 @@ function renderMannequins(grid) {
     t.className = "tile mq" + (active ? " active" : "");
     t.innerHTML = `<img src="${m.front}" alt="" />
       ${active ? '<span class="badge">Seçili</span>' : ""}
-      <span class="del" role="button" aria-label="Mankeni sil">×</span>
+      <span class="del" role="button" aria-label="Mankeni sil">${icon("x", 15)}</span>
       <label class="addback">${m.back ? "Arkayı değiştir" : "+ Arka görsel"}<input type="file" accept="image/*,.webp,.avif,.png,.jpg,.jpeg" /></label>`;
     t.querySelector(".addback input").onchange = async (e) => {
       const f = e.target.files[0];
@@ -911,11 +928,11 @@ function renderAdjust() {
   lo.hidden = !item.link;
   if (item.link) lo.href = item.link;
   const pi = $("#c-price");
-  if (document.activeElement !== pi) pi.value = item.price != null ? String(item.price).replace(".", ",") : "";
+  if (document.activeElement !== pi) pi.value = item.price != null ? item.price.toFixed(2).replace(".", ",") : "";
   $("#c-price-fetch").hidden = !item.link;
   const shoeBtn = $("#c-shoe");
   shoeBtn.hidden = item.cat !== "shoes";
-  shoeBtn.textContent = `Ayakkabı: ${SHOE_LABELS[item.shoe?.layout || "single"]} ⟳`;
+  shoeBtn.querySelector("span").textContent = `Ayakkabı: ${SHOE_LABELS[item.shoe?.layout || "single"]}`;
   const t = tfFor(item);
   const set = (id, v, label) => { $(id).value = v; $(id.replace("#c-", "#v-")).textContent = label; };
   set("#c-scale", Math.round(t.scale * 100), Math.round(t.scale * 100) + "%");
@@ -965,7 +982,7 @@ function bindAdjust() {
     const fine = $("#adj-fine");
     fine.hidden = !fine.hidden;
     $("#adj-more").setAttribute("aria-expanded", !fine.hidden);
-    $("#adj-more").textContent = fine.hidden ? "İnce ayar" : "Gizle";
+    $("#adj-more").querySelector("span").textContent = fine.hidden ? "İnce ayar" : "Gizle";
   };
   const lock = () => {
     if (!state.selected) return;
@@ -1002,7 +1019,7 @@ function bindAdjust() {
     const item = itemById(state.worn[state.selected]);
     if (!item) return;
     item.price = p;
-    $("#c-price").value = p != null ? String(p).replace(".", ",") : "";
+    $("#c-price").value = p != null ? p.toFixed(2).replace(".", ",") : "";
     renderComboPrice();
     renderGrid();
     persist();
@@ -1515,6 +1532,7 @@ async function init() {
   } catch {}
   // Tarayıcıdan verileri kalıcı saklamasını iste (yer açmak için otomatik silinmesin)
   navigator.storage?.persist?.().catch(() => {});
+  hydrateIcons();
   dedupeDemos();
   syncView();
   bindView();
@@ -1525,6 +1543,9 @@ async function init() {
   watchAdjustPanel();
   $("#btn-demo").onclick = addDemo;
   $("#btn-demo-2").onclick = addDemo;
+  $("#ld-close").onclick = () => $("#links-dialog").close();
+  $("#links-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // dışına tıklayınca kapan
+  $("#ld-wear").onclick = () => { $("#links-dialog").close(); if (dialogLook) restoreLook(dialogLook); };
   $("#btn-undress").onclick = () => {
     if (!Object.values(state.worn).some(Boolean)) { toast("Manken zaten boş."); return; }
     const prev = { ...state.worn };
