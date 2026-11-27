@@ -30,7 +30,7 @@ const state = {
   bgMode: "auto",
   tol: 40,
   mannequins: [],          // {id, name, front, back}  — kullanıcının manken koleksiyonu
-  activeMannequin: null,   // null => config.js varsayılanı (Penti), "svg" => çizim manken, diğer => koleksiyondan
+  activeMannequin: null,   // null => varsayılan, "svg" => çizim manken, "cfg" => config.js mankeni (Penti), diğer => koleksiyondan
   looks: [],               // {id, name, date, image, view, worn, tfs, skin, bg, tuck, mannequin}
 };
 
@@ -65,8 +65,10 @@ const itemById = (id) => state.items.find((i) => i.id === id);
 const imgFor = (item, view) => (view === "back" && item.back ? item.back : item.front);
 
 const SVG_ID = "svg";
-const usingConfigMannequin = () => state.activeMannequin === null && !!MANNEQUIN.front;
-const mannequinKey = () => state.activeMannequin || (MANNEQUIN.front ? "cfg" : SVG_ID);
+const CFG_ID = "cfg";
+const defaultMannequin = () => (MANNEQUIN.front && MANNEQUIN.isDefault ? CFG_ID : SVG_ID);
+const mannequinKey = () => state.activeMannequin || defaultMannequin();
+const usingConfigMannequin = () => mannequinKey() === CFG_ID && !!MANNEQUIN.front;
 const zonesNow = () => (usingConfigMannequin() && MANNEQUIN.zones) || ZONES;
 const fitNow = () => (usingConfigMannequin() ? MANNEQUIN.fit || "contain" : "contain");
 const tfKey = (view = state.view) => `${mannequinKey()}:${view}`;
@@ -99,10 +101,12 @@ function zFor(cat) {
 
 /* ---------------- manken ---------------- */
 function mannequinSrc(view = state.view) {
-  if (state.activeMannequin === SVG_ID) return null;
-  const m = state.mannequins.find((x) => x.id === state.activeMannequin);
+  const key = mannequinKey();
+  if (key === SVG_ID) return null;
+  if (key === CFG_ID) return MANNEQUIN[view] || MANNEQUIN.front || null;
+  const m = state.mannequins.find((x) => x.id === key);
   if (m) return view === "back" ? m.back || m.front : m.front;
-  return MANNEQUIN[view] || (view === "back" ? MANNEQUIN.front : null) || null;
+  return null;
 }
 
 function renderMannequin() {
@@ -333,7 +337,7 @@ function restoreLook(look) {
     if (item && look.tfs[id]) item.tf = JSON.parse(JSON.stringify(look.tfs[id]));
   }
   Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck, backdrop: look.backdrop || "solid" });
-  state.activeMannequin = look.mannequin === SVG_ID || state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
+  state.activeMannequin = [SVG_ID, CFG_ID].includes(look.mannequin) || state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
   state.selected = null;
   syncView();
   renderAll();
@@ -352,7 +356,7 @@ async function saveLook() {
     id: uid(), name: `Kombin ${n}`, date: Date.now(),
     image: c.toDataURL("image/jpeg", 0.88),
     view: state.view, worn: { ...state.worn }, tfs,
-    skin: state.skin, bg: state.bg, backdrop: state.backdrop, tuck: state.tuck, mannequin: state.activeMannequin,
+    skin: state.skin, bg: state.bg, backdrop: state.backdrop, tuck: state.tuck, mannequin: mannequinKey(),
   });
   persist(true);
   renderTabs();
@@ -388,24 +392,24 @@ function renderMannequins(grid) {
   if (MANNEQUIN.front) {
     const cfg = document.createElement("button");
     cfg.type = "button";
-    const on = state.activeMannequin === null;
+    const on = mannequinKey() === CFG_ID;
     cfg.className = "tile mq" + (on ? " active" : "");
     cfg.innerHTML = `<img src="${MANNEQUIN.front}" alt="" crossorigin="anonymous" style="object-fit:${MANNEQUIN.fit || "contain"}" />
       <span class="censor-layer">${censorHTML((MANNEQUIN.censor?.front) || [])}</span>
       ${on ? '<span class="badge">Seçili</span>' : ""}
-      <span class="meta"><b>${escapeHtml(MANNEQUIN.name || "Varsayılan")}</b>Varsayılan manken</span>`;
-    cfg.onclick = () => { state.activeMannequin = null; renderAll(); persist(); };
+      <span class="meta"><b>${escapeHtml(MANNEQUIN.name || "Hazır manken")}</b>Uyluğa kadar · şapka/ayakkabı yok</span>`;
+    cfg.onclick = () => { state.activeMannequin = CFG_ID; renderAll(); persist(); };
     grid.appendChild(cfg);
   }
 
   const def = document.createElement("button");
   def.type = "button";
-  const svgOn = state.activeMannequin === SVG_ID || (state.activeMannequin === null && !MANNEQUIN.front);
+  const svgOn = mannequinKey() === SVG_ID;
   def.className = "tile mq" + (svgOn ? " active" : "");
   def.innerHTML = `<svg viewBox="0 0 400 900">${mannequinSVG("front", state.skin)}</svg>
     ${svgOn ? '<span class="badge">Seçili</span>' : ""}
-    <span class="meta"><b>Çizim manken</b>Baştan ayağa, şapka ve ayakkabı dahil</span>`;
-  def.onclick = () => { state.activeMannequin = MANNEQUIN.front ? SVG_ID : null; renderAll(); persist(); };
+    <span class="meta"><b>Gerçekçi manken</b>Tam boy · şapka ve ayakkabı dahil</span>`;
+  def.onclick = () => { state.activeMannequin = SVG_ID; renderAll(); persist(); };
   grid.appendChild(def);
 
   for (const m of state.mannequins) {

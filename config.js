@@ -1,10 +1,12 @@
-// Varsayılan manken: Penti "Kombinini Yarat" mankeni (Penti CDN'den doğrudan yüklenir, repoya kopyalanmaz).
-// null yapılırsa uygulama kodla çizilmiş SVG mankeni varsayılan kullanır.
+// Hazır manken seçeneği: Penti "Kombinini Yarat" mankeni (Penti CDN'den doğrudan yüklenir).
+// Varsayılan manken, kodla çizilmiş tam boy mankendir; bu manken "Mankenlerim" sekmesinden seçilebilir.
+// isDefault: true yapılırsa açılışta bu manken seçili gelir.
 // fit: "cover" => görsel 400x900 sahneyi doldurur (yanlardan hafif kırpılır), "contain" => tamamı görünür.
 // zones: bu mankene özel kıyafet yerleşim bölgeleri (400x900 sahne koordinatları).
 //   Penti görseli ağızdan uyluğa kadar kırpık olduğu için şapka ve ayakkabı sahnenin dışına düşer.
 export const MANNEQUIN = {
   name: "Penti",
+  isDefault: false,
   front: "https://file-penti.mncdn.com/pentiimages/createcombine/bikini/on_manken.png",
   back: "https://file-penti.mncdn.com/pentiimages/createcombine/bikini/back/arka_manken.png",
   fit: "cover",

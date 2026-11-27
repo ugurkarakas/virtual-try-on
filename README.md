@@ -50,7 +50,7 @@ Kıyafetlerin ilk yerleşim kutuları `ZONES` içinde, 400×900 koordinatlarına
 | `style.css` | Mobil öncelikli stiller |
 | `app.js` | Durum, dolap, sahne etkileşimleri, dışa aktarma |
 | `imaging.js` | Küçültme, arka plan silme, kırpma |
-| `mannequin.js` | SVG manken |
+| `mannequin.js` | Gerçekçi gölgelendirmeli, tam boy SVG manken (varsayılan) |
 | `demo.js` | Örnek ürünler |
 | `storage.js` | IndexedDB kalıcılığı |
 | `config.js` | Manken görseli ve yerleşim bölgeleri |
