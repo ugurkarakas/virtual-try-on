@@ -1,5 +1,5 @@
 // Paris fonunda sahnenin üstünde görünen yazı (boş bırakılırsa gösterilmez)
-export const SCENE_CAPTION = { paris: "İstanbul ✈ Paris" };
+export const SCENE_CAPTION = {}; // örn: { paris: "İstanbul ✈ Paris" }
 
 // Hazır manken seçeneği: Penti "Kombinini Yarat" mankeni (Penti CDN'den doğrudan yüklenir).
 // Varsayılan manken, kodla çizilmiş tam boy mankendir; bu manken "Mankenlerim" sekmesinden seçilebilir.
