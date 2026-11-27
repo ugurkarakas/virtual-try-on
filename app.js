@@ -1,9 +1,10 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127143149";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127143149";
-import { DEMO_ITEMS } from "./demo.js?v=20261127143149";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127143149";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127143149";
-import { saveState, loadState } from "./storage.js?v=20261127143149";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127143701";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox } from "./mannequin.js?v=20261127143701";
+import { DEMO_ITEMS } from "./demo.js?v=20261127143701";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127143701";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127143701";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127143701";
+import { saveState, loadState } from "./storage.js?v=20261127143701";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -11,15 +12,16 @@ const VB_H = 900;
 const CATS = {
   hat:    { label: "Şapka",    z: 40 },
   top:    { label: "Üst",      z: 30 },
+  scarf:  { label: "Atkı",     z: 32 }, // üstün üstünde, saçın altında
   bottom: { label: "Alt",      z: 20 },
   shoes:  { label: "Ayakkabı", z: 35 }, // paçanın önünde görünsün
 };
-const TAB_ORDER = ["hat", "top", "bottom", "shoes", "looks", "mannequins", "settings"];
+const TAB_ORDER = ["hat", "top", "scarf", "bottom", "shoes", "looks", "mannequins", "settings"];
 const TAB_LABELS = { looks: "Kombinlerim", mannequins: "Mankenlerim", settings: "Ayarlar" };
 
 const state = {
   items: [],               // {id, cat, name, front:{src,w,h,orig}, back:null|{...}, tf:{front, back}}
-  worn: { hat: null, top: null, bottom: null, shoes: null },
+  worn: { hat: null, top: null, scarf: null, bottom: null, shoes: null },
   view: "front",
   tab: "top",
   selected: null,          // kategori anahtarı
@@ -311,8 +313,8 @@ function renderGrid() {
     t.setAttribute("aria-label", `${item.name}${worn ? " (giyili)" : ""}`);
     t.innerHTML = `<img src="${imgFor(item, state.view).src}" alt="" />
       ${worn ? '<span class="badge">Giyili</span>' : ""}
-      ${item.back ? '<span class="back-badge">ön + arka</span>' : ""}
-      <span class="del" role="button" aria-label="Dolaptan sil">×</span>`;
+      ${item.builtin ? '<span class="std-badge">Standart · renk seç</span>' : item.back ? '<span class="back-badge">ön + arka</span>' : ""}
+      ${item.builtin ? "" : '<span class="del" role="button" aria-label="Dolaptan sil">×</span>'}`;
     t.onclick = (e) => {
       if (e.target.closest(".del")) { deleteItem(item.id); return; }
       toggleWear(item);
@@ -657,6 +659,57 @@ async function reprocessSelected() {
   }
 }
 
+/* ---------------- hazır bağlamalı atkı ---------------- */
+function ensureBuiltinScarf() {
+  if (state.items.some((i) => i.builtin === "scarf")) return;
+  const color = SCARF_COLORS.red.hex, pattern = "plain";
+  const img = scarfImages(color, pattern);
+  state.items.unshift({
+    id: uid(), cat: "scarf", name: "Bağlamalı atkı", builtin: "scarf",
+    scarf: { color, pattern }, front: img.front, back: img.back, tf: {},
+  });
+}
+
+function setScarfStyle(item, patch) {
+  item.scarf = { ...item.scarf, ...patch };
+  const img = scarfImages(item.scarf.color, item.scarf.pattern);
+  item.front = img.front;
+  item.back = img.back;
+  renderLayers();
+  renderGrid();
+  renderAdjust();
+  persist();
+}
+
+function renderScarfOpts(item) {
+  const box = $("#scarf-opts");
+  box.hidden = item?.builtin !== "scarf";
+  if (box.hidden) return;
+  const cols = $("#scarf-colors");
+  cols.innerHTML = "";
+  for (const [key, c] of Object.entries(SCARF_COLORS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch" + (item.scarf.color === c.hex ? " active" : "");
+    b.style.background = c.hex;
+    b.title = c.label;
+    b.setAttribute("aria-label", `Atkı rengi: ${c.label}`);
+    b.onclick = () => setScarfStyle(item, { color: c.hex });
+    cols.appendChild(b);
+  }
+  const pats = $("#scarf-patterns");
+  pats.innerHTML = "";
+  for (const [key, label] of Object.entries(SCARF_PATTERNS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (item.scarf.pattern === key ? " active" : "");
+    b.textContent = label;
+    b.onclick = () => setScarfStyle(item, { pattern: key });
+    pats.appendChild(b);
+  }
+  $("#scarf-custom").value = item.scarf.color;
+}
+
 /* ---------------- ayakkabı: yan görselden çift ---------------- */
 const SHOE_LAYOUTS = ["single", "pair", "pairTop"];
 const SHOE_LABELS = { single: "Tek görsel", pair: "Çift · yandan çekim", pairTop: "Çift · çapraz/üstten çekim" };
@@ -687,9 +740,10 @@ function renderAdjust() {
   const panel = $("#adjust");
   const item = state.selected && itemById(state.worn[state.selected]);
   document.body.classList.toggle("editing", !!item);
-  if (!item) { panel.hidden = true; return; }
+  if (!item) { panel.hidden = true; renderScarfOpts(null); return; }
   panel.hidden = false;
   $("#adj-title").textContent = `${CATS[item.cat].label} · ${state.view === "back" ? "arka" : "ön"}`;
+  renderScarfOpts(item);
   const shoeBtn = $("#c-shoe");
   shoeBtn.hidden = item.cat !== "shoes";
   shoeBtn.textContent = `Ayakkabı: ${SHOE_LABELS[item.shoe?.layout || "single"]} ⟳`;
@@ -760,6 +814,10 @@ function bindAdjust() {
     renderAdjust();
     persist();
   };
+  $("#scarf-custom").addEventListener("input", (e) => {
+    const item = itemById(state.worn[state.selected]);
+    if (item?.builtin === "scarf") setScarfStyle(item, { color: e.target.value });
+  });
   $("#c-shoe").onclick = async () => {
     const item = itemById(state.worn[state.selected]);
     if (!item || item.cat !== "shoes") return;
@@ -990,7 +1048,7 @@ function bindSettings() {
   $("#btn-clear").onclick = () => {
     if (!confirm("Dolaptaki tüm ürünler silinsin mi? Kayıtlı kombinlerin ve mankenlerin kalır.")) return;
     state.items = [];
-    state.worn = { hat: null, top: null, bottom: null, shoes: null };
+    state.worn = { hat: null, top: null, scarf: null, bottom: null, shoes: null };
     state.selected = null;
     renderAll();
     persist(true);
@@ -1190,11 +1248,19 @@ function bindDrop() {
 
 /* ---------------- başlat ---------------- */
 function renderAll() {
+  ensureBuiltinScarf();
   renderMannequin();
   renderLayers();
   renderTabs();
   renderGrid();
   renderAdjust();
+}
+
+// Mobilde ayar paneli ekrandayken alttaki yüzen Tamam/ipucu gizlensin (panelin kendi Tamam'ı var)
+function watchAdjustPanel() {
+  if (!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(([e]) => document.body.classList.toggle("adjust-visible", e.isIntersecting), { threshold: 0.05 })
+    .observe($("#adjust"));
 }
 
 async function init() {
@@ -1225,6 +1291,7 @@ async function init() {
   bindAdjust();
   bindSettings();
   bindDrop();
+  watchAdjustPanel();
   $("#btn-demo").onclick = addDemo;
   $("#btn-demo-2").onclick = addDemo;
   $("#btn-save").onclick = () => saveLook().catch((e) => { console.error(e); toast("Kombin kaydedilemedi"); });

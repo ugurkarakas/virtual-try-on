@@ -281,6 +281,16 @@ body.has-backdrop .spotlight { display: block; }
 }
 body.backdrop-paris .page-bg::after { opacity: 1; }
 
+/* Atkı seçenekleri */
+.scarf-opts { margin-top: 12px; }
+.scarf-opts .swatches { gap: 8px; }
+.scarf-opts .swatch { width: 32px; height: 32px; }
+.small-inline { margin: 0 0 0 auto; font-size: 13px; }
+.tile .std-badge {
+  position: absolute; bottom: 6px; left: 6px; font-size: 10px; font-weight: 600;
+  background: rgba(180, 83, 42, .9); color: #fff; padding: 2px 7px; border-radius: 999px;
+}
+
 /* Hassas bölge bulanıklığı */
 .censor-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .censor {
@@ -441,4 +451,8 @@ body.editing .layer.selected { cursor: grab; }
   .save-btn { min-height: 36px; padding: 6px 12px 6px 10px; font-size: 13.5px; }
   .stage-area { gap: 6px; padding-top: 8px; }
   .seg { min-height: 30px; padding: 5px 14px; }
+}
+
+@media (max-width: 899px) {
+  body.editing.adjust-visible .stage-done, body.editing.adjust-visible .stage-hint { display: none; }
 }

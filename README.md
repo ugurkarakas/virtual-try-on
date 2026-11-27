@@ -19,6 +19,7 @@ Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir
 - **Kombinlerim:** “Kaydet” ile kombin koleksiyona eklenir; dokununca tekrar mankene giydirilir, ⇩ ile indirilir. Sen silmedikçe kalır.
 - **Mankenlerim:** Kendi manken fotoğraflarını dosyadan ya da **bağlantıdan (URL)** ön + arka olarak koleksiyona ekle, aralarında geçiş yap. Dolabı boşaltmak koleksiyonları silmez.
 - **Ayakkabı:** Görselde tek ayakkabı varsa otomatik algılanır ve sağ/sol çift yapılır. Yandan çekimde burunlar dışa bakar; çapraz/üstten çekimde ayakkabı burnu öne gelecek şekilde döndürülüp perspektif verilir. Ayarla → “Ayakkabı: …” butonuyla tek / yandan çift / üstten çift arasında geçilir. Ayakkabılar paçanın önünde görünür.
+- **Atkı:** Hazır bağlamalı atkı (boyna dolanır, önde düğüm, püsküllü uçlar); 10 hazır renk + özel renk, düz / çizgili / ekose desen. Kendi atkı görselini de yükleyebilirsin.
 - **Formatlar:** JPG, PNG, WebP, AVIF.
 - **PNG indir:** Mobilde paylaşım menüsü, masaüstünde indirme.
 - Dolap, kombinler ve mankenler tarayıcının IndexedDB'sinde kalıcı olarak saklanır (`navigator.storage.persist`). Not: veriler o cihaz/tarayıcıya özeldir.
@@ -65,5 +66,6 @@ Kıyafetlerin ilk yerleşim kutuları `ZONES` içinde, 400×900 koordinatlarına
 | `imaging.js` | Küçültme, arka plan silme, kırpma |
 | `mannequin.js` | Gerçekçi gölgelendirmeli, tam boy SVG manken (varsayılan) |
 | `demo.js` | Örnek ürünler |
+| `scarf.js` | Hazır bağlamalı atkı (renk/desen) |
 | `storage.js` | IndexedDB kalıcılığı |
 | `config.js` | Manken görseli ve yerleşim bölgeleri |

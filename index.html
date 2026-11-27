@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261127143149" />
+  <link rel="stylesheet" href="style.css?v=20261127143701" />
 </head>
 <body>
   <div class="page-bg" id="page-bg" aria-hidden="true"></div>
@@ -116,6 +116,13 @@
           <button class="icon-btn" data-act="right" aria-label="Sağa">→</button>
           <button class="icon-btn" data-act="flip" aria-label="Aynala">⇋</button>
         </div>
+        <div class="scarf-opts" id="scarf-opts" hidden>
+          <div class="swatches" id="scarf-colors"></div>
+          <div class="row">
+            <div class="backdrops" id="scarf-patterns"></div>
+            <label class="inline small-inline">Özel renk <input type="color" id="scarf-custom" /></label>
+          </div>
+        </div>
         <div class="adj-fine" id="adj-fine" hidden>
           <label class="range">Boyut <span id="v-scale"></span><input type="range" id="c-scale" min="30" max="220" /></label>
           <label class="range">Genişlik <span id="v-sx"></span><input type="range" id="c-sx" min="50" max="160" /></label>
@@ -137,6 +144,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="drop-hint" id="drop-hint">Bırak, dolaba ekleyelim</div>
 
-  <script type="module" src="app.js?v=20261127143149"></script>
+  <script type="module" src="app.js?v=20261127143701"></script>
 </body>
 </html>
