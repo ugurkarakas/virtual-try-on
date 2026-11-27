@@ -228,6 +228,9 @@ button { font: inherit; color: inherit; }
 .radio input, .check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent); flex: 0 0 auto; }
 .inline { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 12px 0; }
 .inline input[type="color"] { width: 40px; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0; background: none; }
+.backdrops { display: flex; gap: 6px; flex-wrap: wrap; }
+.backdrops .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.stage { background-size: cover; background-position: center; }
 .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
 .swatch {
   width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;

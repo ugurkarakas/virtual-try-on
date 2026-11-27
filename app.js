@@ -1,6 +1,7 @@
 import { MANNEQUIN, ZONES } from "./config.js";
 import { mannequinSVG, SKINS } from "./mannequin.js";
 import { DEMO_ITEMS } from "./demo.js";
+import { BACKDROPS, backdropDataURL } from "./backgrounds.js";
 import { processImage, readFileAsDataURL, loadImage } from "./imaging.js";
 import { saveState, loadState } from "./storage.js";
 
@@ -24,6 +25,7 @@ const state = {
   selected: null,          // kategori anahtarı
   skin: "sand",
   bg: "#f3eee8",
+  backdrop: "beach",
   tuck: false,
   bgMode: "auto",
   tol: 40,
@@ -108,7 +110,10 @@ function renderMannequin() {
     svg.style.display = "";
     svg.innerHTML = mannequinSVG(state.view, state.skin);
   }
-  $("#stage").style.background = state.bg;
+  const stage = $("#stage");
+  stage.style.backgroundColor = state.bg;
+  const bd = backdropDataURL(state.backdrop);
+  stage.style.backgroundImage = bd ? `url("${bd}")` : "none";
 }
 
 /* ---------------- katmanlar ---------------- */
@@ -281,7 +286,7 @@ function restoreLook(look) {
     state.worn[cat] = item ? id : null;
     if (item && look.tfs[id]) item.tf = JSON.parse(JSON.stringify(look.tfs[id]));
   }
-  Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck });
+  Object.assign(state, { view: look.view, skin: look.skin, bg: look.bg, tuck: look.tuck, backdrop: look.backdrop || "solid" });
   state.activeMannequin = state.mannequins.some((m) => m.id === look.mannequin) ? look.mannequin : null;
   state.selected = null;
   syncView();
@@ -301,7 +306,7 @@ async function saveLook() {
     id: uid(), name: `Kombin ${n}`, date: Date.now(),
     image: c.toDataURL("image/jpeg", 0.88),
     view: state.view, worn: { ...state.worn }, tfs,
-    skin: state.skin, bg: state.bg, tuck: state.tuck, mannequin: state.activeMannequin,
+    skin: state.skin, bg: state.bg, backdrop: state.backdrop, tuck: state.tuck, mannequin: state.activeMannequin,
   });
   persist(true);
   renderTabs();
@@ -720,6 +725,17 @@ function syncSettings() {
   $("#tolerance").value = state.tol;
   $("#tol-val").textContent = state.tol;
   $("#bg").value = state.bg;
+  $("#bg-row").hidden = state.backdrop !== "solid";
+  const bds = $("#backdrops");
+  bds.innerHTML = "";
+  for (const [key, b] of Object.entries(BACKDROPS)) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "chip" + (state.backdrop === key ? " active" : "");
+    el.textContent = b.label;
+    el.onclick = () => { state.backdrop = key; renderMannequin(); syncSettings(); persist(); };
+    bds.appendChild(el);
+  }
   $("#tuck").checked = state.tuck;
   const sw = $("#swatches");
   sw.innerHTML = "";
@@ -790,6 +806,8 @@ async function renderCanvas() {
   ctx.scale(S, S);
   ctx.fillStyle = state.bg;
   ctx.fillRect(0, 0, VB_W, VB_H);
+  const bd = backdropDataURL(state.backdrop);
+  if (bd) ctx.drawImage(await loadImage(bd), 0, 0, VB_W, VB_H);
 
   const custom = mannequinSrc();
   if (custom) {
