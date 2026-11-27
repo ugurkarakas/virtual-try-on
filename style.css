@@ -374,3 +374,21 @@ body.editing .stage-area { touch-action: none; user-select: none; -webkit-user-s
 .monogram svg { filter: drop-shadow(0 1px 1px rgba(120, 60, 50, .35)); margin-top: 1px; }
 .monogram svg { width: 23px; height: 23px; }
 @media (max-width: 430px) { .monogram svg { width: 20px; height: 20px; } }
+
+/* ---------- Mobil düzen: başlık sabit değil, ayarlar dolabın altında ve ekranın altına yapışık ---------- */
+@media (max-width: 899px) {
+  .topbar { position: relative; top: 0; }
+  .tabs { top: 0; }
+  .adjust {
+    position: static;
+    background: var(--card);
+    border-top: 1px solid var(--line); border-bottom: 0;
+    padding-bottom: calc(14px + var(--safe-b));
+    margin-top: 4px;
+  }
+  .sheet { padding-bottom: 0; }
+  .tab-body { padding-bottom: 16px; }
+}
+@media (min-width: 900px) {
+  .adjust { border-top: 1px solid var(--line); border-bottom: 0; }
+}

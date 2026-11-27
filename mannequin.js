@@ -10,11 +10,13 @@ export const SKINS = {
 };
 
 const TORSO =
-  "M200 156 L213 160 C230 166 254 171 268 180 C279 186 283 202 278 222 C275 238 272 252 270 266 C268 292 262 318 254 340 C250 352 248 362 249 374 C252 404 268 434 271 466 C252 488 222 500 200 504 C178 500 148 488 129 466 C132 434 148 404 151 374 C152 362 150 352 146 340 C138 318 132 292 130 266 C128 252 125 238 122 222 C117 202 121 186 132 180 C146 171 170 166 187 160 Z";
+  "M200 156 L213 160 C228 166 246 174 258 181 C265 186 269 198 269 214 C269 232 270 252 270 266 C268 292 262 318 254 340 C250 352 248 362 249 374 C252 404 268 434 271 466 C252 488 222 500 200 504 C178 500 148 488 129 466 C132 434 148 404 151 374 C152 362 150 352 146 340 C138 318 132 292 130 266 C130 252 131 232 131 214 C131 198 135 186 142 181 C154 174 172 166 187 160 Z";
 
+// Kol: yuvarlak omuz kası (deltoid) → üst kol → dirsek → ön kol → bilek; gövdeden hafif açık
 const ARM_R =
-  "M272 180 C294 186 302 220 302 270 C302 300 305 326 305 348 C307 398 310 440 309 476 " +
-  "L291 476 C289 440 286 400 284 350 C282 320 278 282 270 240 Z";
+  "M246 176 C272 177 287 189 290 208 C292 228 291 250 290 274 C289 298 291 318 294 336 " +
+  "C298 360 303 392 306 420 C308 444 309 462 309 476 L291 476 C290 458 288 438 285 416 " +
+  "C281 392 277 366 277 344 C276 322 274 300 272 280 C271 262 270 250 267 238 Z";
 
 // Sağ el (izleyicinin sağı): avuç, 4 parmak, başparmak gövdeye dönük
 const HAND_R = {
@@ -90,6 +92,8 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
       <stop offset="0.7" stop-color="${s.base}"/>
       <stop offset="1" stop-color="${s.shade}"/>
     </linearGradient>`;
+  const limbR = `<path d="${ARM_R}"/>${[HAND_R.palm, HAND_R.thumb, ...HAND_R.fingers].map((d) => `<path d="${d}"/>`).join("")}`;
+  const limbL = `<path d="${mirror(ARM_R)}"/>${[HAND_R.palm, HAND_R.thumb, ...HAND_R.fingers].map((d) => `<path d="${mirror(d)}"/>`).join("")}`;
   const handPaths = (m) => [HAND_R.palm, HAND_R.thumb, ...HAND_R.fingers].map((d) => `<path d="${m ? mirror(d) : d}"/>`).join("");
   const body = `<path d="${ARM_R}"/><path d="${mirror(ARM_R)}"/><path d="${LEG_R}"/><path d="${mirror(LEG_R)}"/>
     <path d="${NECK}"/><path d="${TORSO}"/>${handPaths(false)}${handPaths(true)}`;
@@ -98,7 +102,7 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
   const edge = `stroke="${s.deep}" stroke-opacity="0.28" stroke-width="0.8"`;
   const hand = (m) => {
     const d = (p) => (m ? mirror(p) : p);
-    const fill = `url(#${id}-hand${m ? "L" : "R"})`;
+    const fill = `url(#${id}-skin)`;
     const nails = HAND_R.nails.map(([x, y]) => `<ellipse cx="${m ? 400 - x : x}" cy="${y}" rx="1.5" ry="2.1" fill="${s.light}" opacity=".75"/>`).join("");
     return `<g>
       <path d="${d(HAND_R.palm)}" fill="${fill}"/>
@@ -152,8 +156,8 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <path d="M200 244 L200 284" stroke="${s.deep}" stroke-opacity=".16" stroke-width="5" ${soft(3)}/>
     <!-- göğüs kafesi ve bel -->
     <path d="M172 318 Q200 332 228 318" fill="none" stroke="${s.deep}" stroke-opacity=".1" stroke-width="3" ${soft(3)}/>
-    <path d="M258 300 C252 330 248 352 250 392" fill="none" stroke="${s.deep}" stroke-opacity=".28" stroke-width="10" ${soft(6)}/>
-    <path d="M142 300 C148 330 152 352 150 392" fill="none" stroke="${s.deep}" stroke-opacity=".28" stroke-width="10" ${soft(6)}/>
+    <path d="M258 300 C252 330 248 352 250 392" fill="none" stroke="${s.deep}" stroke-opacity=".16" stroke-width="14" ${soft(10)}/>
+    <path d="M142 300 C148 330 152 352 150 392" fill="none" stroke="${s.deep}" stroke-opacity=".16" stroke-width="14" ${soft(10)}/>
     <!-- karın -->
     <ellipse cx="200" cy="362" rx="30" ry="34" fill="${s.light}" opacity=".28" ${soft(7)}/>
     <path d="M200 300 L200 380" stroke="${s.deep}" stroke-opacity=".09" stroke-width="3" ${soft(3)}/>
@@ -181,8 +185,8 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     <ellipse cx="232" cy="220" rx="20" ry="16" fill="${s.light}" opacity=".35" ${soft(6)}/>
     <ellipse cx="186" cy="420" rx="4" ry="3" fill="${s.deep}" opacity=".25" ${soft(2)}/>
     <ellipse cx="214" cy="420" rx="4" ry="3" fill="${s.deep}" opacity=".25" ${soft(2)}/>
-    <path d="M258 300 C252 330 248 352 250 392" fill="none" stroke="${s.deep}" stroke-opacity=".26" stroke-width="10" ${soft(6)}/>
-    <path d="M142 300 C148 330 152 352 150 392" fill="none" stroke="${s.deep}" stroke-opacity=".26" stroke-width="10" ${soft(6)}/>
+    <path d="M258 300 C252 330 248 352 250 392" fill="none" stroke="${s.deep}" stroke-opacity=".16" stroke-width="14" ${soft(10)}/>
+    <path d="M142 300 C148 330 152 352 150 392" fill="none" stroke="${s.deep}" stroke-opacity=".16" stroke-width="14" ${soft(10)}/>
     <!-- kalça -->
     <ellipse cx="170" cy="470" rx="30" ry="26" fill="${s.light}" opacity=".3" ${soft(7)}/>
     <ellipse cx="230" cy="470" rx="30" ry="26" fill="${s.light}" opacity=".3" ${soft(7)}/>
@@ -219,6 +223,18 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
     </linearGradient>
     <filter id="EYESOFT" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
     <clipPath id="${id}-clip">${body}</clipPath>
+    <clipPath id="${id}-armclip"><path d="${ARM_R}"/><path d="${mirror(ARM_R)}"/></clipPath>
+    <clipPath id="${id}-armR">${limbR}</clipPath>
+    <clipPath id="${id}-armL">${limbL}</clipPath>
+    <linearGradient id="${id}-skin" gradientUnits="userSpaceOnUse" x1="86" x2="314" y1="0" y2="0">
+      <stop offset="0" stop-color="${s.shade}"/><stop offset="0.16" stop-color="${s.base}"/>
+      <stop offset="0.42" stop-color="${s.light}"/><stop offset="0.66" stop-color="${s.base}"/>
+      <stop offset="0.86" stop-color="${s.base}"/><stop offset="1" stop-color="${s.shade}"/>
+    </linearGradient>
+    ${[["R", 250, 312], ["L", 150, 88]].map(([sd, x1, x2]) => `<linearGradient id="${id}-round${sd}" gradientUnits="userSpaceOnUse" x1="${x1}" x2="${x2}" y1="0" y2="0">
+      <stop offset="0" stop-color="${s.deep}" stop-opacity="0"/><stop offset="0.3" stop-color="${s.deep}" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="${s.light}" stop-opacity=".5"/><stop offset="0.78" stop-color="${s.base}" stop-opacity=".1"/>
+      <stop offset="1" stop-color="${s.deep}" stop-opacity=".45"/></linearGradient>`).join("")}
     ${[1, 1.5, 2, 3, 4, 6, 7, 10].map((b) => `<filter id="${fid(b)}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${b}"/></filter>`).join("")}
   </defs>
 
@@ -229,29 +245,51 @@ export function mannequinSVG(view = "front", skinKey = "sand", hair = { style: "
   ${hairBackSVG(view, hair.style, hair.color)}
   <!-- gövde (oranlanmış) -->
   <g transform="${mat(BODY_T)}">
-    <path d="${ARM_R}" fill="url(#${id}-arm)" ${edge}/>
-    <path d="${mirror(ARM_R)}" fill="url(#${id}-arm)" ${edge}/>
+    <path d="${ARM_R}" fill="url(#${id}-skin)"/>
+    <path d="${mirror(ARM_R)}" fill="url(#${id}-skin)"/>
+    ${hand(false)}${hand(true)}
+    <rect x="240" y="160" width="80" height="390" fill="url(#${id}-roundR)" clip-path="url(#${id}-armR)"/>
+    <rect x="80" y="160" width="80" height="390" fill="url(#${id}-roundL)" clip-path="url(#${id}-armL)"/>
+    <g clip-path="url(#${id}-armclip)">
+      <!-- omuz kası ışığı -->
+      <ellipse cx="278" cy="206" rx="9" ry="20" fill="${s.light}" opacity=".22" ${soft(7)}/>
+      <ellipse cx="122" cy="206" rx="9" ry="20" fill="${s.light}" opacity=".26" ${soft(7)}/>
+      <!-- kolun iç kenarı (gövdeye bakan) gölge -->
+      <path d="M270 240 C274 290 278 340 286 420 L290 476" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="5" ${soft(3)}/>
+      <path d="M130 240 C126 290 122 340 114 420 L110 476" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="5" ${soft(3)}/>
+      <!-- dirsek -->
+      <path d="M281 338 Q287 344 293 338" fill="none" stroke="${s.deep}" stroke-opacity=".28" stroke-width="1.6" ${soft(1)}/>
+      <path d="M119 338 Q113 344 107 338" fill="none" stroke="${s.deep}" stroke-opacity=".28" stroke-width="1.6" ${soft(1)}/>
+      <!-- ön kol kası -->
+      <ellipse cx="297" cy="372" rx="5" ry="22" fill="${s.light}" opacity=".35" ${soft(3)}/>
+      <ellipse cx="103" cy="372" rx="5" ry="22" fill="${s.light}" opacity=".4" ${soft(3)}/>
+      <!-- kolun dış hattı (yumuşak kontur) -->
+      <path d="M290 208 C292 250 289 300 294 336 C300 380 308 440 309 476" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="1.6" ${soft(0.6)}/>
+      <path d="M110 208 C108 250 111 300 106 336 C100 380 92 440 91 476" fill="none" stroke="${s.deep}" stroke-opacity=".22" stroke-width="1.6" ${soft(0.6)}/>
+    </g>
     <path d="${LEG_R}" fill="url(#${id}-leg)" ${edge}/>
     <path d="${mirror(LEG_R)}" fill="url(#${id}-leg)" ${edge}/>
-    <path d="${NECK}" fill="url(#${id}-torso)"/>
-    <path d="${TORSO}" fill="url(#${id}-torso)" ${edge}/>
+    <path d="${NECK}" fill="url(#${id}-skin)"/>
+    <path d="${TORSO}" fill="url(#${id}-skin)"/>
     <g clip-path="url(#${id}-clip)">
       <!-- genel ışık (sol üstten) -->
       <rect x="-100" width="600" height="900" fill="url(#${id}-light)"/>
       <!-- çene altı gölgesi -->
       <ellipse cx="200" cy="130" rx="22" ry="9" fill="${s.deep}" opacity=".35" ${soft(4)}/>
-      <!-- kol-gövde ortam gölgesi -->
-      <path d="M270 200 C276 280 266 380 268 470" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="7" ${soft(4)}/>
-      <path d="M130 200 C124 280 134 380 132 470" fill="none" stroke="${s.deep}" stroke-opacity=".35" stroke-width="7" ${soft(4)}/>
+      <!-- gövde kenarı yumuşak gölge -->
+      <path d="M272 210 C274 290 262 380 272 470" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="14" ${soft(10)}/>
+      <path d="M128 210 C126 290 138 380 128 470" fill="none" stroke="${s.deep}" stroke-opacity=".2" stroke-width="14" ${soft(10)}/>
       <!-- bacak arası -->
       <path d="M200 500 L200 880" stroke="${s.deep}" stroke-opacity=".3" stroke-width="6" ${soft(4)}/>
       <!-- omuz parlaklığı -->
-      <ellipse cx="262" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".5" ${soft(4)}/>
-      <ellipse cx="138" cy="190" rx="14" ry="8" fill="${s.light}" opacity=".6" ${soft(4)}/>
+      <ellipse cx="240" cy="178" rx="20" ry="6" fill="${s.light}" opacity=".4" ${soft(4)}/>
+      <ellipse cx="160" cy="178" rx="20" ry="6" fill="${s.light}" opacity=".5" ${soft(4)}/>
+      <!-- koltuk altı geçişi -->
+      <ellipse cx="270" cy="236" rx="6" ry="14" fill="${s.deep}" opacity=".22" ${soft(4)}/>
+      <ellipse cx="130" cy="236" rx="6" ry="14" fill="${s.deep}" opacity=".22" ${soft(4)}/>
       ${view === "back" ? back : front}
     </g>
-    <!-- eller -->
-    ${hand(false)}${hand(true)}
+
   </g>
   <!-- baş (oranlanmış) -->
   <g transform="${mat(HEAD_T)}">
