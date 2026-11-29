@@ -1,6 +1,7 @@
 // Yapay Zekâ Kabin: ücretsiz Hugging Face Space (açık kaynak Qwen-Image-Edit, çoklu görsel + açıklama).
 // Space değişir/kapanırsa buraya benzer bir Space adı yazmak yeterli.
-export const AI = { space: "Qwen/Qwen-Image-Edit-2511", maxImages: 3, steps: 28 };
+// Ücretsiz HF hesabıyla çalışan hızlı (Lightning) Qwen-Image-Edit-2511 Space'i (~30 sn)
+export const AI = { space: "prithivMLmods/Qwen-Image-Edit-2511-LoRAs-Fast", endpoint: "/edit_image", lora: "Anything2Real", maxImages: 3, steps: 8 };
 
 // Paris fonunda sahnenin üstünde görünen yazı (boş bırakılırsa gösterilmez)
 export const SCENE_CAPTION = {}; // örn: { paris: "İstanbul ✈ Paris" }

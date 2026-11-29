@@ -1,7 +1,7 @@
 // Yapay Zekâ Kabin: kişi/manken fotoğrafı + ürün görselleri + açıklama → yeni fotoğraf.
 // Ücretsiz: Hugging Face'teki açık kaynak Qwen-Image-Edit Space'i tarayıcıdan çağrılır (sunucu yok).
 // Günlük ücretsiz GPU kotası sınırlıdır; ücretsiz bir Hugging Face hesabının "read" token'ı girilirse kota artar.
-import { AI } from "./config.js?v=20261129215528";
+import { AI } from "./config.js?v=20261129220209";
 
 const GRADIO_CDN = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 const TOKEN_KEY = "vto-hf-token";
@@ -115,7 +115,7 @@ function firstImageUrl(data) {
 
 function friendlyError(e) {
   const m = String(e?.message || e?.title || (typeof e === "object" ? JSON.stringify(e) : e) || "");
-  if (/quota|exceeded your gpu|zerogpu|requested vs/i.test(m)) {
+  if (/quota|exceeded your gpu|zerogpu|requested vs|maximum allowed/i.test(m)) {
     return getToken()
       ? "Bugünkü ücretsiz GPU süren doldu. Süre her gün yenilenir; yarın tekrar dene."
       : "Hesapsız ücretsiz süre bu model için yetmiyor. Aşağıdaki adımlarla ücretsiz Hugging Face token'ı ekleyip tekrar dene.";
@@ -133,21 +133,27 @@ function friendlyError(e) {
 export async function generate({ images, prompt, onStatus }) {
   try {
     onStatus?.("Yapay zekâ servisine bağlanılıyor…");
-    const { Client, handle_file } = await lib();
+    const { Client } = await lib();
     const token = getToken();
     const app = await Client.connect(AI.space, token ? { token } : {});
-    const api = await app.view_api();
-    const { name, ep } = pickEndpoint(api);
-    const args = buildArgs(ep, images.slice(0, AI.maxImages), prompt, handle_file);
-    onStatus?.("Sıraya alındı… (ilk üretim 1–3 dakika sürebilir)");
+    const b64 = await Promise.all(images.slice(0, AI.maxImages).map((b) => new Promise((ok, no) => {
+      const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b);
+    })));
+    onStatus?.("Sıraya alındı… (genelde 30–60 sn sürer)");
     const t0 = Date.now();
     const tick = setInterval(() => onStatus?.(`Üretiliyor… ${Math.round((Date.now() - t0) / 1000)} sn`), 1000);
     let res;
     try {
-      res = await app.predict(name, args);
+      res = await app.predict(AI.endpoint, {
+        images_b64_json: JSON.stringify(b64), prompt, lora_adapter: AI.lora,
+        seed: 0, randomize_seed: true, guidance_scale: 1, steps: AI.steps,
+      });
     } finally {
       clearInterval(tick);
     }
+    const out = res?.data?.[0];
+    if (out && out.status && out.status !== "success") throw new Error(out.message || "Bu istek servis tarafından engellendi");
+    if (out?.image) return out.image;
     console.info("[YZ] sonuç", res);
     const url = firstImageUrl(res?.data ?? res);
     if (!url) throw new Error("Sonuç görseli alınamadı");
