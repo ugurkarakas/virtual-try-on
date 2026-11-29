@@ -1,11 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261127150713";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261127150713";
-import { DEMO_ITEMS } from "./demo.js?v=20261127150713";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261127150713";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261127150713";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261127150713";
-import { icon, hydrateIcons } from "./icons.js?v=20261127150713";
-import { saveState, loadState } from "./storage.js?v=20261127150713";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129214145";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129214145";
+import { DEMO_ITEMS } from "./demo.js?v=20261129214145";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129214145";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129214145";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129214145";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129214145";
+import { icon, hydrateIcons } from "./icons.js?v=20261129214145";
+import { saveState, loadState } from "./storage.js?v=20261129214145";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -17,8 +18,8 @@ const CATS = {
   bottom: { label: "Alt",      z: 20 },
   shoes:  { label: "Ayakkabı", z: 35 }, // paçanın önünde görünsün
 };
-const TAB_ORDER = ["hat", "top", "scarf", "bottom", "shoes", "looks", "mannequins", "settings"];
-const TAB_LABELS = { looks: "Kombinlerim", mannequins: "Mankenlerim", settings: "Ayarlar" };
+const TAB_ORDER = ["hat", "top", "scarf", "bottom", "shoes", "ai", "looks", "mannequins", "settings"];
+const TAB_LABELS = { ai: "YZ Kabin", looks: "Kombinlerim", mannequins: "Mankenlerim", settings: "Ayarlar" };
 
 const state = {
   items: [],               // {id, cat, name, front:{src,w,h,orig}, back:null|{...}, tf:{front, back}}
@@ -337,6 +338,9 @@ function renderTabs() {
     b.setAttribute("aria-selected", state.tab === key);
     if (key === "settings") {
       b.textContent = TAB_LABELS.settings;
+    } else if (key === "ai") {
+      b.innerHTML = `${icon("sparkle", 15)}<span>${TAB_LABELS.ai}</span>`;
+      b.classList.add("tab-ai");
     } else if (TAB_LABELS[key]) {
       const n = key === "looks" ? state.looks.length : state.mannequins.length;
       b.innerHTML = `${TAB_LABELS[key]}${n ? ` <span class="count">${n}</span>` : ""}`;
@@ -364,6 +368,7 @@ function renderGrid() {
   settings.hidden = true;
   grid.innerHTML = "";
 
+  if (state.tab === "ai") return renderAI(grid);
   if (state.tab === "looks") return renderLooks(grid);
   if (state.tab === "mannequins") return renderMannequins(grid);
 
@@ -411,6 +416,157 @@ function renderGrid() {
     p.textContent = "Henüz ürün yok. Ürün fotoğrafı yükle ya da üstteki “Örnekler” ile dene.";
     grid.appendChild(p);
   }
+}
+
+/* ---------------- Yapay Zekâ Kabin ---------------- */
+// Form durumu (oturum içi): kişi fotoğrafı + en fazla 2 ürün görseli + açıklama
+const ai = { person: null, garments: [], extra: "", busy: false, result: null, status: "" };
+
+async function aiSlotFromFile(file) {
+  const url = await readFileAsDataURL(file);
+  return { url, blob: await toBlob(url) };
+}
+
+function renderAI(grid) {
+  grid.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "ai-panel";
+  const free = 1 + 2 - (ai.person ? 1 : 0) - ai.garments.length;
+  wrap.innerHTML = `
+    <div class="ai-intro">
+      <span class="ai-badge">${icon("sparkle", 14)} Ücretsiz yapay zekâ</span>
+      <p>Kişi ya da manken fotoğrafı ile ürün görsellerini ekle, açıklamanı yaz; yapay zekâ kıyafetleri giydirilmiş yeni bir fotoğraf üretsin.</p>
+    </div>
+    <div class="ai-slots">
+      <div class="ai-slot person ${ai.person ? "filled" : ""}" data-slot="person">
+        ${ai.person ? `<img src="${ai.person.url}" alt="" /><button class="ai-x" data-rm="person" aria-label="Kaldır">${icon("x", 14)}</button>` : `
+          <label class="ai-add">${icon("upload", 22)}<b>Kişi / manken</b><small>fotoğraf yükle</small><input type="file" accept="image/*,.webp,.avif" data-up="person" /></label>
+          <button class="ai-use-stage" type="button" data-stage>${icon("image", 14)} Sahnedeki mankeni kullan</button>`}
+        <span class="ai-tag">1</span>
+      </div>
+      ${ai.garments.map((g, i) => `
+        <div class="ai-slot filled">
+          <img src="${g.url}" alt="" /><button class="ai-x" data-rm="${i}" aria-label="Kaldır">${icon("x", 14)}</button>
+          <span class="ai-tag">${i + 2}</span><span class="ai-label">${escapeHtml(g.label)}</span>
+        </div>`).join("")}
+      ${ai.garments.length < 2 ? `
+        <div class="ai-slot">
+          <label class="ai-add">${icon("plus", 22)}<b>Ürün ekle</b><small>yükle</small><input type="file" accept="image/*,.webp,.avif" data-up="garment" /></label>
+          <button class="ai-use-stage" type="button" data-pick>${icon("hanger", 14)} Dolaptan seç</button>
+        </div>` : ""}
+    </div>
+    <div class="ai-picker" hidden></div>
+    <label class="ai-field">
+      <span>Açıklama <small>(isteğe bağlı · İngilizce daha iyi anlaşılır)</small></span>
+      <textarea rows="3" maxlength="600" placeholder="Örn: Arka planı Viktorya dönemi bir bina yap, kucağına bir kedi ekle.">${escapeHtml(ai.extra)}</textarea>
+    </label>
+    <button class="btn primary ai-go" type="button" ${ai.busy ? "disabled" : ""}>${icon("sparkle", 17)} <span>${ai.busy ? "Üretiliyor…" : "Yapay zekâ ile oluştur"}</span></button>
+    <p class="ai-status" ${ai.status ? "" : "hidden"}>${escapeHtml(ai.status)}</p>
+    ${ai.result ? `
+      <div class="ai-result">
+        <img src="${ai.result}" alt="Yapay zekâ sonucu" />
+        <div class="row">
+          <button class="btn ghost small ic-chip" type="button" data-dl>${icon("download", 15)}<span>İndir</span></button>
+          <button class="btn primary small ic-chip" type="button" data-save>${icon("heart", 15)}<span>Kombinlerime kaydet</span></button>
+        </div>
+      </div>` : ""}
+    <div class="ai-token ${getToken() ? "ok" : ""}">
+      <label class="ai-field"><span>${getToken() ? `${icon("check", 14)} Hugging Face hesabın bağlı` : "Ücretsiz Hugging Face token'ı"}</span>
+        <input type="password" autocomplete="off" placeholder="hf_…" value="${escapeHtml(getToken())}" data-token /></label>
+      ${getToken() ? "" : `<ol>
+        <li><a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co</a>'da ücretsiz hesap aç.</li>
+        <li><a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Settings → Access Tokens</a> → <b>Create new token</b> → türü <b>Read</b>.</li>
+        <li>Oluşan <code>hf_…</code> anahtarını buraya yapıştır.</li>
+      </ol>`}
+    </div>
+    <details class="ai-more">
+      <summary>Ücretsiz kullanım hakkında</summary>
+      <p>Görseller, ücretsiz ve açık kaynak <b>Qwen-Image-Edit</b> modelinin Hugging Face'teki resmî uygulamasına gönderilip işlenir. Ücretsiz GPU süresi günlüktür: hesapsız kullanımda süre bu model için yetmeyebilir; ücretsiz hesapla günde yaklaşık 1–3 üretim yapılabilir ve süre her gün yenilenir. Token sadece bu tarayıcıda saklanır, repoya ya da başka bir yere gönderilmez.</p>
+    </details>`;
+  grid.appendChild(wrap);
+
+  // olaylar
+  wrap.querySelectorAll("input[data-up]").forEach((inp) => inp.onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const slot = await aiSlotFromFile(f);
+    if (inp.dataset.up === "person") ai.person = slot;
+    else ai.garments.push({ ...slot, label: "clothing item" });
+    renderGrid();
+  });
+  wrap.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => {
+    if (b.dataset.rm === "person") ai.person = null; else ai.garments.splice(+b.dataset.rm, 1);
+    renderGrid();
+  });
+  wrap.querySelector("[data-stage]")?.addEventListener("click", async () => {
+    const c = await renderCanvas();
+    const url = c.toDataURL("image/jpeg", 0.92);
+    ai.person = { url, blob: await toBlob(url) };
+    renderGrid();
+  });
+  wrap.querySelector("[data-pick]")?.addEventListener("click", () => {
+    const pk = wrap.querySelector(".ai-picker");
+    const EN = { hat: "hat", top: "top", scarf: "scarf", bottom: "bottom garment", shoes: "shoes" };
+    pk.hidden = !pk.hidden;
+    pk.innerHTML = state.items.filter((i) => CATS[i.cat]).map((i) =>
+      `<button type="button" data-item="${i.id}" title="${escapeHtml(i.name)}"><img src="${i.front.src}" alt="" /></button>`).join("") || "<p>Dolap boş.</p>";
+    pk.querySelectorAll("[data-item]").forEach((b) => b.onclick = async () => {
+      const it = itemById(b.dataset.item);
+      if (!it || ai.garments.length >= 2) return;
+      ai.garments.push({ url: it.front.src, blob: await toBlob(it.front.src), label: EN[it.cat] || "clothing item" });
+      renderGrid();
+    });
+  });
+  wrap.querySelector("textarea").addEventListener("input", (e) => { ai.extra = e.target.value; });
+  wrap.querySelector("[data-token]").addEventListener("change", (e) => {
+    const v = e.target.value.trim();
+    if (v && !/^hf_[A-Za-z0-9]{10,}$/.test(v)) { toast("Token 'hf_' ile başlamalı."); return; }
+    setToken(v); toast(v ? "Hugging Face hesabın bağlandı." : "Token kaldırıldı.", 1800); renderGrid();
+  });
+  wrap.querySelector("[data-dl]")?.addEventListener("click", () => downloadDataURL(ai.result, "yapay-zeka-kombin.jpg"));
+  wrap.querySelector("[data-save]")?.addEventListener("click", saveAIResult);
+  wrap.querySelector(".ai-go").onclick = runAI;
+}
+
+async function runAI() {
+  if (ai.busy) return;
+  if (!ai.garments.length) { toast("En az bir ürün görseli ekle."); return; }
+  ai.busy = true; ai.status = "Hazırlanıyor…"; ai.result = null;
+  renderGrid();
+  const setStatus = (m) => {
+    ai.status = m;
+    const el = document.querySelector(".ai-status");
+    if (el) { el.hidden = false; el.textContent = m; }
+  };
+  try {
+    const images = [...(ai.person ? [ai.person.blob] : []), ...ai.garments.map((g) => g.blob)];
+    const prompt = buildPrompt({ hasPerson: !!ai.person, garmentLabels: ai.garments.map((g) => g.label), extra: ai.extra });
+    const url = await aiGenerate({ images, prompt, onStatus: setStatus });
+    // Sonucu kalıcı tutmak için veri URL'sine çevir (Space'teki dosya geçicidir)
+    const blob = await (await fetch(url)).blob();
+    ai.result = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+    ai.status = "";
+    toast("Yapay zekâ görseli hazır.");
+  } catch (e) {
+    ai.status = e.message;
+  } finally {
+    ai.busy = false;
+    renderGrid();
+  }
+}
+
+function saveAIResult() {
+  if (!ai.result) return;
+  const name = prompt("Kombinine bir isim ver:", `YZ Kombin ${state.looks.length + 1}`);
+  if (name === null) return;
+  state.looks.push({
+    id: uid(), name: (name.trim() || "YZ Kombin").slice(0, 60), date: Date.now(), image: ai.result, ai: true,
+    view: "front", worn: {}, tfs: {}, skin: state.skin, hair: { ...state.hair }, bg: state.bg,
+    backdrop: state.backdrop, tuck: state.tuck, mannequin: mannequinKey(),
+  });
+  persist(true);
+  renderTabs();
+  toast("Kombinlerine kaydedildi.");
 }
 
 /* ---------------- kombin koleksiyonu ---------------- */

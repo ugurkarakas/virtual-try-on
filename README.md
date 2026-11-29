@@ -22,6 +22,7 @@ Veritabanı ve sunucu yok: her şey tarayıcıda çalışır, görseller hiçbir
 - **Atkı:** Hazır bağlamalı atkı (boyna dolanır, önde düğüm, püsküllü uçlar); 10 hazır renk + özel renk, düz / çizgili / ekose desen. Kendi atkı görselini de yükleyebilirsin.
 - **Hepsini çıkar:** Sağ kenardaki “Çıkar” ile manken tek dokunuşla boşalır; çıkan mesajdaki “Geri al” ile geri gelir.
 - **Alışveriş linki ve fiyat:** Her ürüne link ve fiyat eklenir. “Fiyatı bul” linkteki sayfadan fiyatı okumayı dener (site izin verirse; çoğu mağaza tarayıcıdan okumaya izin vermez, o zaman elle girilir). Giyili ürünlerin toplamı sahnede “Kombin fiyatı” olarak, kayıtlı kombinlerde ve 🛒 listesinde de görünür.
+- **YZ Kabin (ücretsiz yapay zekâ):** Kişi/manken fotoğrafı (veya sahnedeki manken) + en fazla 2 ürün görseli + açıklama → yapay zekâ ile yeni fotoğraf. Ücretsiz Hugging Face Space'i (açık kaynak Qwen-Image-Edit) tarayıcıdan çağrılır; günlük ücretsiz kota sınırlıdır, isteğe bağlı ücretsiz HF token'ı ile artar. Space `config.js` → `AI.space` ile değiştirilebilir.
 - **Formatlar:** JPG, PNG, WebP, AVIF.
 - **PNG indir:** Mobilde paylaşım menüsü, masaüstünde indirme.
 - Dolap, kombinler ve mankenler tarayıcının IndexedDB'sinde kalıcı olarak saklanır (`navigator.storage.persist`). Not: veriler o cihaz/tarayıcıya özeldir.
@@ -70,5 +71,6 @@ Kıyafetlerin ilk yerleşim kutuları `ZONES` içinde, 400×900 koordinatlarına
 | `demo.js` | Örnek ürünler |
 | `scarf.js` | Hazır bağlamalı atkı (renk/desen) |
 | `icons.js` | Tutarlı SVG çizgi ikon seti |
+| `ai-studio.js` | YZ Kabin: Hugging Face Gradio istemcisiyle görsel üretimi |
 | `storage.js` | IndexedDB kalıcılığı |
 | `config.js` | Manken görseli ve yerleşim bölgeleri |

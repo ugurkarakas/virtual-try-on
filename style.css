@@ -613,3 +613,66 @@ body.has-backdrop .view-toggle { background: rgba(255, 255, 255, .55); }
 .ld-when { display: inline-flex; align-items: center; gap: 6px; }
 .ld-buy { display: inline-flex; align-items: center; gap: 5px; }
 .btn.danger .ic { color: var(--danger); }
+
+/* ---------- Yapay Zekâ Kabin ---------- */
+.tab-ai { gap: 6px; }
+.tab-ai:not(.active) { border-color: #e9c9b8; background: linear-gradient(135deg, #fff8f3, #fbeee7); color: #8e4a37; }
+.ai-panel { grid-column: 1 / -1; display: grid; gap: 14px; }
+.ai-intro p { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.ai-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em;
+  color: #8e4a37; background: #fbeee7; border: 1px solid #f0d6c8; padding: 4px 10px; border-radius: 999px;
+}
+.ai-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ai-slot {
+  position: relative; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden;
+  border: 1.5px dashed #e3cfc3; background: var(--paper); display: flex; flex-direction: column;
+}
+.ai-slot.filled { border-style: solid; border-color: var(--line); background: #fff; }
+.ai-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ai-slot.person.filled img { object-fit: cover; }
+.ai-add { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: var(--accent); text-align: center; padding: 6px; }
+.ai-add b { font-size: 12.5px; color: var(--ink); }
+.ai-add small { font-size: 11px; color: var(--muted); }
+.ai-add input { display: none; }
+.ai-use-stage {
+  border: 0; border-top: 1px solid #eadbd1; background: #fff; font-size: 11px; font-weight: 600; color: var(--ink);
+  padding: 7px 4px; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+}
+.ai-tag {
+  position: absolute; left: 6px; top: 6px; z-index: 2; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center;
+}
+.ai-label { position: absolute; left: 6px; bottom: 6px; z-index: 2; font-size: 10px; background: rgba(255,255,255,.9); padding: 2px 6px; border-radius: 999px; color: var(--muted); }
+.ai-x {
+  position: absolute; right: 5px; top: 5px; z-index: 2; width: 26px; height: 26px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.92); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.15);
+}
+.ai-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.ai-picker button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; cursor: pointer; }
+.ai-picker img { width: 100%; height: 100%; object-fit: contain; }
+.ai-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.ai-field small { font-weight: 400; color: var(--muted); }
+.ai-field textarea, .ai-field input {
+  font: inherit; font-weight: 400; font-size: 14px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--paper); resize: vertical;
+}
+.ai-go {
+  min-height: 48px; font-size: 15px; gap: 8px;
+  background: linear-gradient(135deg, #2a201c, #6b3f33) !important; border-color: transparent !important;
+  box-shadow: 0 6px 18px rgba(107, 63, 51, .3);
+}
+.ai-go[disabled] { opacity: .7; cursor: progress; }
+.ai-status { margin: -4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.ai-result { display: grid; gap: 10px; }
+.ai-result img { width: 100%; border-radius: 16px; box-shadow: 0 8px 26px rgba(31, 26, 23, .18); }
+.ai-more { font-size: 13px; color: var(--muted); }
+.ai-more summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.ai-more p { line-height: 1.5; }
+
+.ai-token { border: 1px solid #f0d6c8; background: #fff8f3; border-radius: 14px; padding: 12px; }
+.ai-token.ok { background: #f3f8f1; border-color: #cfe3c8; }
+.ai-token.ok .ai-field > span { color: #3d6b33; display: inline-flex; align-items: center; gap: 6px; }
+.ai-token ol { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.ai-token a { color: #8e4a37; font-weight: 600; }
+.ai-token code { background: #fff; border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
