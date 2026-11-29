@@ -1,12 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129215112";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129215112";
-import { DEMO_ITEMS } from "./demo.js?v=20261129215112";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129215112";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129215112";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129215112";
-import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129215112";
-import { icon, hydrateIcons } from "./icons.js?v=20261129215112";
-import { saveState, loadState } from "./storage.js?v=20261129215112";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129215528";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129215528";
+import { DEMO_ITEMS } from "./demo.js?v=20261129215528";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129215528";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129215528";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129215528";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129215528";
+import { icon, hydrateIcons } from "./icons.js?v=20261129215528";
+import { saveState, loadState } from "./storage.js?v=20261129215528";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -421,10 +421,26 @@ function renderGrid() {
 /* ---------------- Yapay Zekâ Kabin ---------------- */
 // Form durumu (oturum içi): kişi fotoğrafı + en fazla 2 ürün görseli + açıklama
 const ai = { person: null, garments: [], extra: "", busy: false, result: null, status: "" };
+// Taslak (görseller + açıklama + son sonuç) kalıcı tutulur; sayfa yenilense de kaybolmaz
+function saveAIDraft() {
+  state.aiDraft = { person: ai.person ? { url: ai.person.url } : null, garments: ai.garments.map((g) => ({ url: g.url, label: g.label })), extra: ai.extra, result: ai.result };
+  persist();
+}
+function loadAIDraft() {
+  const d = state.aiDraft;
+  if (!d) return;
+  ai.person = d.person ? { url: d.person.url } : null;
+  ai.garments = (d.garments || []).map((g) => ({ url: g.url, label: g.label || "clothing item" }));
+  ai.extra = d.extra || "";
+  ai.result = d.result || null;
+}
 
 async function aiSlotFromFile(file) {
   const url = await readFileAsDataURL(file);
-  return { url, blob: await toBlob(url) };
+  // yüklenen fotoğrafı makul boyuta indir (taslak hafif kalsın)
+  const blob = await toBlob(url, 1280);
+  const small = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  return { url: small };
 }
 
 function renderAI(grid) {
@@ -492,17 +508,20 @@ function renderAI(grid) {
     const slot = await aiSlotFromFile(f);
     if (inp.dataset.up === "person") { ai.person = slot; ai.garments = ai.garments.slice(0, 2); }
     else ai.garments.push({ ...slot, label: "clothing item" });
+    saveAIDraft();
     renderGrid();
   });
   wrap.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => {
     if (b.dataset.rm === "person") ai.person = null; else ai.garments.splice(+b.dataset.rm, 1);
+    saveAIDraft();
     renderGrid();
   });
   wrap.querySelector("[data-stage]")?.addEventListener("click", async () => {
     const c = await renderCanvas();
     const url = c.toDataURL("image/jpeg", 0.92);
-    ai.person = { url, blob: await toBlob(url) };
+    ai.person = { url };
     ai.garments = ai.garments.slice(0, 2);
+    saveAIDraft();
     renderGrid();
   });
   wrap.querySelector("[data-pick]")?.addEventListener("click", () => {
@@ -514,11 +533,13 @@ function renderAI(grid) {
     pk.querySelectorAll("[data-item]").forEach((b) => b.onclick = async () => {
       const it = itemById(b.dataset.item);
       if (!it || ai.garments.length >= (ai.person ? 2 : 3)) return;
-      ai.garments.push({ url: it.front.src, blob: await toBlob(it.front.src), label: EN[it.cat] || "clothing item" });
+      ai.garments.push({ url: it.front.src, label: EN[it.cat] || "clothing item" });
+      saveAIDraft();
       renderGrid();
     });
   });
   wrap.querySelector("textarea").addEventListener("input", (e) => { ai.extra = e.target.value; });
+  wrap.querySelector("textarea").addEventListener("change", saveAIDraft);
   wrap.querySelector("[data-token]").addEventListener("change", (e) => {
     const v = e.target.value.trim();
     if (v && !/^hf_[A-Za-z0-9]{10,}$/.test(v)) { toast("Token 'hf_' ile başlamalı."); return; }
@@ -540,13 +561,14 @@ async function runAI() {
     if (el) { el.hidden = false; el.textContent = m; }
   };
   try {
-    const images = [...(ai.person ? [ai.person.blob] : []), ...ai.garments.map((g) => g.blob)];
+    const images = await Promise.all([...(ai.person ? [ai.person.url] : []), ...ai.garments.map((g) => g.url)].map((u) => toBlob(u)));
     const prompt = buildPrompt({ hasPerson: !!ai.person, garmentLabels: ai.garments.map((g) => g.label), extra: ai.extra });
     const url = await aiGenerate({ images, prompt, onStatus: setStatus });
     // Sonucu kalıcı tutmak için veri URL'sine çevir (Space'teki dosya geçicidir)
     const blob = await (await fetch(url)).blob();
     ai.result = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
     ai.status = "";
+    saveAIDraft();
     toast("Yapay zekâ görseli hazır.");
   } catch (e) {
     ai.status = e.message;
@@ -1690,6 +1712,7 @@ async function init() {
   // Tarayıcıdan verileri kalıcı saklamasını iste (yer açmak için otomatik silinmesin)
   navigator.storage?.persist?.().catch(() => {});
   hydrateIcons();
+  loadAIDraft();
   dedupeDemos();
   syncView();
   bindView();
