@@ -1,7 +1,7 @@
 // Yapay Zekâ Kabin: kişi/manken fotoğrafı + ürün görselleri + açıklama → yeni fotoğraf.
 // Ücretsiz: Hugging Face'teki açık kaynak Qwen-Image-Edit Space'i tarayıcıdan çağrılır (sunucu yok).
 // Günlük ücretsiz GPU kotası sınırlıdır; ücretsiz bir Hugging Face hesabının "read" token'ı girilirse kota artar.
-import { AI } from "./config.js?v=20261129220549";
+import { AI } from "./config.js?v=20261129221047";
 
 const GRADIO_CDN = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 const TOKEN_KEY = "vto-hf-token";

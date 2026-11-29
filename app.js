@@ -1,12 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129220549";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129220549";
-import { DEMO_ITEMS } from "./demo.js?v=20261129220549";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129220549";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129220549";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129220549";
-import { generate as aiGenerate, buildPrompt, toBlob, getToken, unlock, remaining } from "./ai-studio.js?v=20261129220549";
-import { icon, hydrateIcons } from "./icons.js?v=20261129220549";
-import { saveState, loadState } from "./storage.js?v=20261129220549";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129221047";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129221047";
+import { DEMO_ITEMS } from "./demo.js?v=20261129221047";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129221047";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129221047";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129221047";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken, remaining } from "./ai-studio.js?v=20261129221047";
+import { icon, hydrateIcons } from "./icons.js?v=20261129221047";
+import { saveState, loadState } from "./storage.js?v=20261129221047";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -488,8 +488,8 @@ function renderAI(grid) {
       </div>` : ""}
     ${getToken() ? `<p class="ai-left">${icon("sparkle", 14)} Bugün kalan hak: <b>${remaining()}</b></p>` : `
     <form class="ai-lock">
-      <input type="password" autocomplete="current-password" placeholder="Şifre" data-pass />
-      <button class="btn primary small" type="submit">Aç</button>
+      <input type="password" autocomplete="off" placeholder="Hugging Face token (hf_…)" data-pass />
+      <button class="btn primary small" type="submit">Bağla</button>
     </form>`}`;
   grid.appendChild(wrap);
 
@@ -534,9 +534,9 @@ function renderAI(grid) {
   wrap.querySelector("textarea").addEventListener("change", saveAIDraft);
   wrap.querySelector(".ai-lock")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const ok = await unlock(wrap.querySelector("[data-pass]").value);
-    toast(ok ? "Açıldı, keyifli denemeler!" : "Şifre yanlış.", 1800);
-    if (ok) renderGrid();
+    const v = wrap.querySelector("[data-pass]").value.trim();
+    if (!/^hf_[A-Za-z0-9]{10,}$/.test(v)) { toast("Token 'hf_' ile başlamalı."); return; }
+    setToken(v); toast("Bağlandı, keyifli denemeler!", 1800); renderGrid();
   });  wrap.querySelector("[data-dl]")?.addEventListener("click", () => downloadDataURL(ai.result, "yapay-zeka-kombin.jpg"));
   wrap.querySelector("[data-save]")?.addEventListener("click", saveAIResult);
   wrap.querySelector(".ai-go").onclick = runAI;
@@ -544,7 +544,7 @@ function renderAI(grid) {
 
 async function runAI() {
   if (ai.busy) return;
-  if (!getToken()) { toast("Önce şifreyi gir."); document.querySelector("[data-pass]")?.focus(); return; }
+  if (!getToken()) { toast("Önce token'ı gir."); document.querySelector("[data-pass]")?.focus(); return; }
   if (!ai.garments.length) { toast("En az bir ürün görseli ekle."); return; }
   ai.busy = true; ai.status = "Hazırlanıyor…"; ai.result = null;
   renderGrid();
