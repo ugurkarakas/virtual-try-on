@@ -1,12 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129222017";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129222017";
-import { DEMO_ITEMS } from "./demo.js?v=20261129222017";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129222017";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129222017";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129222017";
-import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken, remaining } from "./ai-studio.js?v=20261129222017";
-import { icon, hydrateIcons } from "./icons.js?v=20261129222017";
-import { saveState, loadState } from "./storage.js?v=20261129222017";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129222207";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129222207";
+import { DEMO_ITEMS } from "./demo.js?v=20261129222207";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129222207";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129222207";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129222207";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken, remaining } from "./ai-studio.js?v=20261129222207";
+import { icon, hydrateIcons } from "./icons.js?v=20261129222207";
+import { saveState, loadState } from "./storage.js?v=20261129222207";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -488,9 +488,12 @@ function renderAI(grid) {
       </div>` : ""}
     ${getToken() && remaining() === 0 ? `
     <div class="ai-backup">
-      <p>Bugünkü ücretsiz hakkın bitti (yarın yenilenir). Yedek olarak Gemini'de deneyebilirsin:</p>
-      <button class="btn ghost ai-gemini" type="button">${icon("external", 16)} <span>Gemini ile dene</span></button>
-      <small>Telefonda paylaş menüsünden <b>Gemini</b>'yi seç. Bilgisayarda görseller indirilir, açıklama kopyalanır; Gemini'de görselleri ekleyip açıklamayı yapıştır.</small>
+      <p>Bugünkü ücretsiz hakkın bitti (yarın yenilenir). Yedek olarak şunlarda deneyebilirsin:</p>
+      <div class="row2">
+        <button class="btn ghost ai-ext" type="button" data-ext="gemini">${icon("external", 16)} <span>Gemini ile dene</span></button>
+        <button class="btn ghost ai-ext" type="button" data-ext="chatgpt">${icon("external", 16)} <span>ChatGPT ile dene</span></button>
+      </div>
+      <small>Telefonda paylaş menüsünden <b>Gemini</b> ya da <b>ChatGPT</b>'yi seç. Bilgisayarda görseller indirilir, açıklama kopyalanır; açılan sayfada görselleri ekleyip açıklamayı yapıştır.</small>
     </div>` : ""}
     ${getToken() ? `<p class="ai-left">${icon("sparkle", 14)} Bugün kalan hak: <b>${remaining()}</b></p>` : `
     <form class="ai-lock">
@@ -547,11 +550,13 @@ function renderAI(grid) {
   });  wrap.querySelector("[data-dl]")?.addEventListener("click", () => downloadDataURL(ai.result, "yapay-zeka-kombin.jpg"));
   wrap.querySelector("[data-save]")?.addEventListener("click", saveAIResult);
   wrap.querySelector(".ai-go").onclick = runAI;
-  wrap.querySelector(".ai-gemini")?.addEventListener("click", openInGemini);
+  wrap.querySelectorAll(".ai-ext").forEach((b) => b.onclick = () => openExternal(b.dataset.ext));
 }
 
 /** Yedek: aynı görselleri ve açıklamayı Gemini'ye aktarır (paylaş menüsü ya da indir + kopyala). */
-async function openInGemini() {
+const EXT = { gemini: ["Gemini", "https://gemini.google.com/app"], chatgpt: ["ChatGPT", "https://chatgpt.com/"] };
+async function openExternal(which = "gemini") {
+  const [extName, extUrl] = EXT[which] || EXT.gemini;
   if (!ai.garments.length) { toast("En az bir ürün görseli ekle."); return; }
   const urls = [...(ai.person ? [ai.person.url] : []), ...ai.garments.map((g) => g.url)];
   const prompt = buildPrompt({ hasPerson: !!ai.person, garmentLabels: ai.garments.map((g) => AI_TYPES[g.type]?.[1] || "clothing item"), extra: ai.extra })
@@ -565,8 +570,8 @@ async function openInGemini() {
     try { await navigator.share({ files, text: prompt }); return; } catch (e) { if (e?.name === "AbortError") return; }
   }
   for (const f of files) downloadDataURL(URL.createObjectURL(f), f.name);
-  window.open("https://gemini.google.com/app", "_blank", "noopener");
-  toast("Görseller indirildi, açıklama kopyalandı. Gemini'de görselleri ekleyip yapıştır.", 5000);
+  window.open(extUrl, "_blank", "noopener");
+  toast(`Görseller indirildi, açıklama kopyalandı. ${extName}'de görselleri ekleyip yapıştır.`, 5000);
 }
 
 async function runAI() {
