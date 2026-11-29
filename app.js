@@ -1,12 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129214905";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129214905";
-import { DEMO_ITEMS } from "./demo.js?v=20261129214905";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129214905";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129214905";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129214905";
-import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129214905";
-import { icon, hydrateIcons } from "./icons.js?v=20261129214905";
-import { saveState, loadState } from "./storage.js?v=20261129214905";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129215112";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129215112";
+import { DEMO_ITEMS } from "./demo.js?v=20261129215112";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129215112";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129215112";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129215112";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129215112";
+import { icon, hydrateIcons } from "./icons.js?v=20261129215112";
+import { saveState, loadState } from "./storage.js?v=20261129215112";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -449,7 +449,7 @@ function renderAI(grid) {
           <img src="${g.url}" alt="" /><button class="ai-x" data-rm="${i}" aria-label="Kaldır">${icon("x", 14)}</button>
           <span class="ai-tag">${i + 2}</span><span class="ai-label">${escapeHtml(g.label)}</span>
         </div>`).join("")}
-      ${ai.garments.length < 2 ? `
+      ${ai.garments.length < (ai.person ? 2 : 3) ? `
         <div class="ai-slot">
           <label class="ai-add">${icon("plus", 22)}<b>Ürün ekle</b><small>yükle</small><input type="file" accept="image/*,.webp,.avif" data-up="garment" /></label>
           <button class="ai-use-stage" type="button" data-pick>${icon("hanger", 14)} Dolaptan seç</button>
@@ -490,7 +490,7 @@ function renderAI(grid) {
     const f = e.target.files[0];
     if (!f) return;
     const slot = await aiSlotFromFile(f);
-    if (inp.dataset.up === "person") ai.person = slot;
+    if (inp.dataset.up === "person") { ai.person = slot; ai.garments = ai.garments.slice(0, 2); }
     else ai.garments.push({ ...slot, label: "clothing item" });
     renderGrid();
   });
@@ -502,6 +502,7 @@ function renderAI(grid) {
     const c = await renderCanvas();
     const url = c.toDataURL("image/jpeg", 0.92);
     ai.person = { url, blob: await toBlob(url) };
+    ai.garments = ai.garments.slice(0, 2);
     renderGrid();
   });
   wrap.querySelector("[data-pick]")?.addEventListener("click", () => {
@@ -512,7 +513,7 @@ function renderAI(grid) {
       `<button type="button" data-item="${i.id}" title="${escapeHtml(i.name)}"><img src="${i.front.src}" alt="" /></button>`).join("") || "<p>Dolap boş.</p>";
     pk.querySelectorAll("[data-item]").forEach((b) => b.onclick = async () => {
       const it = itemById(b.dataset.item);
-      if (!it || ai.garments.length >= 2) return;
+      if (!it || ai.garments.length >= (ai.person ? 2 : 3)) return;
       ai.garments.push({ url: it.front.src, blob: await toBlob(it.front.src), label: EN[it.cat] || "clothing item" });
       renderGrid();
     });
