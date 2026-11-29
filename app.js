@@ -1,12 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129220209";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129220209";
-import { DEMO_ITEMS } from "./demo.js?v=20261129220209";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129220209";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129220209";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129220209";
-import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129220209";
-import { icon, hydrateIcons } from "./icons.js?v=20261129220209";
-import { saveState, loadState } from "./storage.js?v=20261129220209";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129220549";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129220549";
+import { DEMO_ITEMS } from "./demo.js?v=20261129220549";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129220549";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129220549";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129220549";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, unlock, remaining } from "./ai-studio.js?v=20261129220549";
+import { icon, hydrateIcons } from "./icons.js?v=20261129220549";
+import { saveState, loadState } from "./storage.js?v=20261129220549";
 
 const VB_W = 400;
 const VB_H = 900;
@@ -18,14 +18,14 @@ const CATS = {
   bottom: { label: "Alt",      z: 20 },
   shoes:  { label: "Ayakkabı", z: 35 }, // paçanın önünde görünsün
 };
-const TAB_ORDER = ["hat", "top", "scarf", "bottom", "shoes", "ai", "looks", "mannequins", "settings"];
+const TAB_ORDER = ["ai", "hat", "top", "scarf", "bottom", "shoes", "looks", "mannequins", "settings"];
 const TAB_LABELS = { ai: "YZ Kabin", looks: "Kombinlerim", mannequins: "Mankenlerim", settings: "Ayarlar" };
 
 const state = {
   items: [],               // {id, cat, name, front:{src,w,h,orig}, back:null|{...}, tf:{front, back}}
   worn: { hat: null, top: null, scarf: null, bottom: null, shoes: null },
   view: "front",
-  tab: "top",
+  tab: "ai",
   selected: null,          // kategori anahtarı
   skin: "sand",
   hair: { style: "long", color: "brown" },
@@ -486,19 +486,11 @@ function renderAI(grid) {
           <button class="btn primary small ic-chip" type="button" data-save>${icon("heart", 15)}<span>Kombinlerime kaydet</span></button>
         </div>
       </div>` : ""}
-    <div class="ai-token ${getToken() ? "ok" : ""}">
-      <label class="ai-field"><span>${getToken() ? `${icon("check", 14)} Hugging Face hesabın bağlı` : "Ücretsiz Hugging Face token'ı"}</span>
-        <input type="password" autocomplete="off" placeholder="hf_…" value="${escapeHtml(getToken())}" data-token /></label>
-      ${getToken() ? "" : `<ol>
-        <li><a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co</a>'da ücretsiz hesap aç.</li>
-        <li><a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Settings → Access Tokens</a> → <b>Create new token</b> → türü <b>Read</b>.</li>
-        <li>Oluşan <code>hf_…</code> anahtarını buraya yapıştır.</li>
-      </ol>`}
-    </div>
-    <details class="ai-more">
-      <summary>Ücretsiz kullanım hakkında</summary>
-      <p>Görseller, ücretsiz ve açık kaynak <b>Qwen-Image-Edit</b> modelinin Hugging Face'teki resmî uygulamasına gönderilip işlenir. Ücretsiz GPU süresi günlüktür: hesapsız kullanımda süre bu model için yetmeyebilir; ücretsiz hesapla günde yaklaşık 1–3 üretim yapılabilir ve süre her gün yenilenir. Token sadece bu tarayıcıda saklanır, repoya ya da başka bir yere gönderilmez.</p>
-    </details>`;
+    ${getToken() ? `<p class="ai-left">${icon("sparkle", 14)} Bugün kalan hak: <b>${remaining()}</b></p>` : `
+    <form class="ai-lock">
+      <input type="password" autocomplete="current-password" placeholder="Şifre" data-pass />
+      <button class="btn primary small" type="submit">Aç</button>
+    </form>`}`;
   grid.appendChild(wrap);
 
   // olaylar
@@ -540,18 +532,19 @@ function renderAI(grid) {
   });
   wrap.querySelector("textarea").addEventListener("input", (e) => { ai.extra = e.target.value; });
   wrap.querySelector("textarea").addEventListener("change", saveAIDraft);
-  wrap.querySelector("[data-token]").addEventListener("change", (e) => {
-    const v = e.target.value.trim();
-    if (v && !/^hf_[A-Za-z0-9]{10,}$/.test(v)) { toast("Token 'hf_' ile başlamalı."); return; }
-    setToken(v); toast(v ? "Hugging Face hesabın bağlandı." : "Token kaldırıldı.", 1800); renderGrid();
-  });
-  wrap.querySelector("[data-dl]")?.addEventListener("click", () => downloadDataURL(ai.result, "yapay-zeka-kombin.jpg"));
+  wrap.querySelector(".ai-lock")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ok = await unlock(wrap.querySelector("[data-pass]").value);
+    toast(ok ? "Açıldı, keyifli denemeler!" : "Şifre yanlış.", 1800);
+    if (ok) renderGrid();
+  });  wrap.querySelector("[data-dl]")?.addEventListener("click", () => downloadDataURL(ai.result, "yapay-zeka-kombin.jpg"));
   wrap.querySelector("[data-save]")?.addEventListener("click", saveAIResult);
   wrap.querySelector(".ai-go").onclick = runAI;
 }
 
 async function runAI() {
   if (ai.busy) return;
+  if (!getToken()) { toast("Önce şifreyi gir."); document.querySelector("[data-pass]")?.focus(); return; }
   if (!ai.garments.length) { toast("En az bir ürün görseli ekle."); return; }
   ai.busy = true; ai.status = "Hazırlanıyor…"; ai.result = null;
   renderGrid();
@@ -1697,7 +1690,7 @@ async function init() {
       // Eski sürümden kalan tekil manken görselini koleksiyona taşı (silinmesin)
       const old = saved.customMannequin;
       delete saved.customMannequin;
-      Object.assign(state, saved, { selected: null });
+      Object.assign(state, saved, { selected: null, tab: "ai" });
       state.mannequins ||= [];
       if (!saved.backdropChosen) state.backdrop = "paris";
       state.looks ||= [];

@@ -1,7 +1,7 @@
 // Yapay Zekâ Kabin: kişi/manken fotoğrafı + ürün görselleri + açıklama → yeni fotoğraf.
 // Ücretsiz: Hugging Face'teki açık kaynak Qwen-Image-Edit Space'i tarayıcıdan çağrılır (sunucu yok).
 // Günlük ücretsiz GPU kotası sınırlıdır; ücretsiz bir Hugging Face hesabının "read" token'ı girilirse kota artar.
-import { AI } from "./config.js?v=20261129220209";
+import { AI } from "./config.js?v=20261129220549";
 
 const GRADIO_CDN = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 const TOKEN_KEY = "vto-hf-token";
@@ -13,6 +13,34 @@ async function lib() {
 }
 
 export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+// --- Şifreyle açılan paylaşımlı token (AES-GCM + PBKDF2) ---
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function keyFrom(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+export async function sealToken(token, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt), new TextEncoder().encode(token)));
+  return [b64(salt), b64(iv), b64(ct)].join(".");
+}
+export async function unlock(pass) {
+  if (!AI.locked) return false;
+  try {
+    const [salt, iv, ct] = AI.locked.split(".").map(unb64);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await keyFrom(pass.trim().toLowerCase(), salt), ct);
+    setToken(new TextDecoder().decode(pt));
+    return true;
+  } catch { return false; }
+}
+// --- Günlük hak sayacı (bu cihazda) ---
+const USE_KEY = "vto-ai-uses";
+const today = () => new Date().toISOString().slice(0, 10);
+function uses() { try { const u = JSON.parse(localStorage.getItem(USE_KEY) || "{}"); return u.day === today() ? u : { day: today(), n: 0 }; } catch { return { day: today(), n: 0 }; } }
+export const remaining = () => { const u = uses(); return u.out ? 0 : Math.max(0, AI.daily - u.n); };
+function markUse(out = false) { const u = uses(); if (out) u.out = true; else u.n++; try { localStorage.setItem(USE_KEY, JSON.stringify(u)); } catch {} }
+
 export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t.trim()) : localStorage.removeItem(TOKEN_KEY); } catch {} };
 
 /** Görseli en fazla `max` piksel kenarlı JPEG/PNG Blob'a küçültür (yüklemeyi hızlandırır). */
@@ -153,13 +181,14 @@ export async function generate({ images, prompt, onStatus }) {
     }
     const out = res?.data?.[0];
     if (out && out.status && out.status !== "success") throw new Error(out.message || "Bu istek servis tarafından engellendi");
-    if (out?.image) return out.image;
+    if (out?.image) { markUse(); return out.image; }
     console.info("[YZ] sonuç", res);
     const url = firstImageUrl(res?.data ?? res);
     if (!url) throw new Error("Sonuç görseli alınamadı");
     return url;
   } catch (e) {
     console.error("[YZ] hata", e);
+    if (/quota|exceeded your gpu|requested vs|maximum allowed/i.test(String(e?.message || e))) markUse(true);
     throw new Error(friendlyError(e));
   }
 }
