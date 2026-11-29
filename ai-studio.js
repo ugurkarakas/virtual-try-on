@@ -1,7 +1,7 @@
 // Yapay Zekâ Kabin: kişi/manken fotoğrafı + ürün görselleri + açıklama → yeni fotoğraf.
 // Ücretsiz: Hugging Face'teki açık kaynak Qwen-Image-Edit Space'i tarayıcıdan çağrılır (sunucu yok).
 // Günlük ücretsiz GPU kotası sınırlıdır; ücretsiz bir Hugging Face hesabının "read" token'ı girilirse kota artar.
-import { AI } from "./config.js?v=20261129214145";
+import { AI } from "./config.js?v=20261129214905";
 
 const GRADIO_CDN = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 const TOKEN_KEY = "vto-hf-token";
@@ -114,7 +114,7 @@ function firstImageUrl(data) {
 }
 
 function friendlyError(e) {
-  const m = String(e?.message || e || "");
+  const m = String(e?.message || e?.title || (typeof e === "object" ? JSON.stringify(e) : e) || "");
   if (/quota|exceeded your gpu|zerogpu|requested vs/i.test(m)) {
     return getToken()
       ? "Bugünkü ücretsiz GPU süren doldu. Süre her gün yenilenir; yarın tekrar dene."
@@ -139,26 +139,21 @@ export async function generate({ images, prompt, onStatus }) {
     const api = await app.view_api();
     const { name, ep } = pickEndpoint(api);
     const args = buildArgs(ep, images.slice(0, AI.maxImages), prompt, handle_file);
-    onStatus?.("Sıraya alındı…");
-    const job = app.submit(name, args);
-    for await (const msg of job) {
-      if (msg.type === "status") {
-        if (msg.stage === "error") throw new Error(msg.message || "Hata");
-        if (msg.queue && msg.position != null) onStatus?.(`Sırada: ${msg.position + 1}. kişi`);
-        else if (msg.progress_data?.length) {
-          const p = msg.progress_data[0];
-          if (p.length) onStatus?.(`Üretiliyor… %${Math.round(((p.index + 1) / p.length) * 100)}`);
-          else onStatus?.("Üretiliyor…");
-        } else if (msg.stage === "pending") onStatus?.("Üretiliyor…");
-      }
-      if (msg.type === "data") {
-        const url = firstImageUrl(msg.data);
-        if (url) return url;
-        throw new Error("Sonuç görseli alınamadı");
-      }
+    onStatus?.("Sıraya alındı… (ilk üretim 1–3 dakika sürebilir)");
+    const t0 = Date.now();
+    const tick = setInterval(() => onStatus?.(`Üretiliyor… ${Math.round((Date.now() - t0) / 1000)} sn`), 1000);
+    let res;
+    try {
+      res = await app.predict(name, args);
+    } finally {
+      clearInterval(tick);
     }
-    throw new Error("Sonuç gelmedi");
+    console.info("[YZ] sonuç", res);
+    const url = firstImageUrl(res?.data ?? res);
+    if (!url) throw new Error("Sonuç görseli alınamadı");
+    return url;
   } catch (e) {
+    console.error("[YZ] hata", e);
     throw new Error(friendlyError(e));
   }
 }

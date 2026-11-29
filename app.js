@@ -1,12 +1,12 @@
-import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129214145";
-import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129214145";
-import { DEMO_ITEMS } from "./demo.js?v=20261129214145";
-import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129214145";
-import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129214145";
-import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129214145";
-import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129214145";
-import { icon, hydrateIcons } from "./icons.js?v=20261129214145";
-import { saveState, loadState } from "./storage.js?v=20261129214145";
+import { MANNEQUIN, ZONES, SCENE_CAPTION } from "./config.js?v=20261129214905";
+import { mannequinSVG, SKINS, hairFrontSVG, HAIR_STYLES, HAIR_COLORS, mapBodyBox, mapHeadBox, neckOverlaySVG } from "./mannequin.js?v=20261129214905";
+import { DEMO_ITEMS } from "./demo.js?v=20261129214905";
+import { scarfImages, SCARF_COLORS, SCARF_PATTERNS } from "./scarf.js?v=20261129214905";
+import { BACKDROPS, backdropDataURL, backdropSize } from "./backgrounds.js?v=20261129214905";
+import { processImage, readFileAsDataURL, loadImage, makeShoePair, analyzeShoe } from "./imaging.js?v=20261129214905";
+import { generate as aiGenerate, buildPrompt, toBlob, getToken, setToken } from "./ai-studio.js?v=20261129214905";
+import { icon, hydrateIcons } from "./icons.js?v=20261129214905";
+import { saveState, loadState } from "./storage.js?v=20261129214905";
 
 const VB_W = 400;
 const VB_H = 900;
