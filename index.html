@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261129221047" />
+  <link rel="stylesheet" href="style.css?v=20261129221721" />
 </head>
 <body>
   <div class="page-bg" id="page-bg" aria-hidden="true"></div>
@@ -24,6 +24,7 @@
       </span>
     </a>
     <div class="topbar-actions">
+      <button class="btn ghost mode-switch" id="btn-mode" type="button">Mod değiştir</button>
       <button class="btn ghost hide-sm" id="btn-demo" type="button">Örnekler</button>
       <button class="icon-round" id="btn-download" type="button" aria-label="PNG indir" title="PNG indir">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg>
@@ -34,6 +35,21 @@
       </button>
     </div>
   </header>
+
+  <div class="mode-pick" id="mode-pick" hidden>
+    <div class="mp-card">
+      <h1><em>Ebrulimin</em> Kombini</h1>
+      <p>Nasıl denemek istersin?</p>
+      <button type="button" class="mp-opt" data-mode="ai">
+        <span class="mp-ic">✦</span>
+        <span><b>Yapay zekâ ile dene</b><small>Kendi fotoğrafına gerçek ürünleri giydir</small></span>
+      </button>
+      <button type="button" class="mp-opt" data-mode="manken">
+        <span class="mp-ic">◇</span>
+        <span><b>Mankene giydir</b><small>Ürünleri sanal mankende kombinle</small></span>
+      </button>
+    </div>
+  </div>
 
   <main class="app">
     <!-- Sahne -->
@@ -175,6 +191,6 @@
   </dialog>
   <div class="drop-hint" id="drop-hint">Bırak, dolaba ekleyelim</div>
 
-  <script type="module" src="app.js?v=20261129221047"></script>
+  <script type="module" src="app.js?v=20261129221721"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Yapay Zekâ Kabin: kişi/manken fotoğrafı + ürün görselleri + açıklama → yeni fotoğraf.
 // Ücretsiz: Hugging Face'teki açık kaynak Qwen-Image-Edit Space'i tarayıcıdan çağrılır (sunucu yok).
 // Günlük ücretsiz GPU kotası sınırlıdır; ücretsiz bir Hugging Face hesabının "read" token'ı girilirse kota artar.
-import { AI } from "./config.js?v=20261129221047";
+import { AI } from "./config.js?v=20261129221721";
 
 const GRADIO_CDN = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 const TOKEN_KEY = "vto-hf-token";
@@ -67,17 +67,18 @@ export async function toBlob(src, max = 1024) {
 export function buildPrompt({ hasPerson, garmentLabels, extra }) {
   const parts = [];
   if (hasPerson) {
-    const refs = garmentLabels.map((l, i) => `the ${l} from image ${i + 2}`).join(", ");
+    const refs = garmentLabels.map((l, i) => `the ${l} from image ${i + 2}`).join(" and ");
     parts.push(
-      `Dress the person in image 1 with ${refs || "the clothing items shown"}.`,
-      "Keep the person's face, body shape, skin tone, hair and pose exactly the same.",
-      "The garments must keep their original colors, patterns and details and fit naturally with realistic folds and shadows.",
+      "Virtual try-on edit. Image 1 is the original photo of the person.",
+      `Replace ONLY the matching clothing the person is wearing in image 1 with ${refs}.`,
+      "Keep everything else in image 1 identical: the same face and identity, expression, hair, skin tone, body shape, pose, hands, camera framing, background and lighting. Keep all other clothes unchanged.",
+      "Each new garment must keep the exact color, print pattern, fabric texture, details and cut of its product image and fit naturally with realistic folds.",
+      "Do not change colors, do not restyle, do not change the pose, do not crop or zoom.",
     );
   } else {
-    parts.push(`Create a photorealistic full-body fashion photo of a woman wearing ${garmentLabels.map((l, i) => `the ${l} from image ${i + 1}`).join(", ")}.`);
+    parts.push(`Create a photorealistic full-body fashion photo of a woman wearing ${garmentLabels.map((l, i) => `the ${l} from image ${i + 1}`).join(" and ")}, keeping the exact colors, patterns and details of each product.`);
   }
-  if (extra?.trim()) parts.push(extra.trim());
-  parts.push("High quality fashion photography, photorealistic.");
+  if (extra?.trim()) parts.push(`Extra request: ${extra.trim()}`);
   return parts.join(" ");
 }
 

@@ -679,3 +679,29 @@ body.has-backdrop .view-toggle { background: rgba(255, 255, 255, .55); }
 .ai-lock{display:flex;gap:8px;margin-top:10px}
 .ai-lock input{flex:1;min-width:0;padding:10px 12px;border:1px solid #e5ddd5;border-radius:12px;font:inherit;background:#fff}
 .ai-left{display:flex;align-items:center;gap:6px;justify-content:center;margin:10px 0 0;font-size:13px;color:#6b5a52}
+
+/* ---------- Başlangıç mod seçimi ---------- */
+.mode-pick{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(40,26,22,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.mp-card{width:100%;max-width:420px;background:#fffaf6;border-radius:24px;padding:28px 22px 22px;box-shadow:0 30px 80px rgba(40,20,10,.3);text-align:center}
+.mp-card h1{margin:0 0 4px;font-family:"Playfair Display",Georgia,serif;font-size:26px;font-weight:600}
+.mp-card h1 em{color:#9b3d3d}
+.mp-card>p{margin:0 0 18px;color:#7a6a62}
+.mp-opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;margin-top:10px;border:1px solid #eadfd6;border-radius:16px;background:#fff;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.mp-opt:hover{transform:translateY(-1px);border-color:#c9a99a;box-shadow:0 8px 24px rgba(80,40,20,.1)}
+.mp-opt b{display:block;font-size:16px}
+.mp-opt small{display:block;color:#8a7a72;margin-top:2px}
+.mp-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:#f4e9e2;color:#7a3a2c}
+.mp-opt[data-mode="ai"] .mp-ic{background:#3b2622;color:#fff}
+
+/* ---------- Sade yapay zekâ modu ---------- */
+.mode-switch{display:none}
+body.mode-ai .mode-switch{display:inline-flex}
+body.mode-ai .topbar-actions > :not(.mode-switch){display:none!important}
+body.mode-ai .stage-area,body.mode-ai #tabs,body.mode-ai .page-bg{display:none!important}
+body.mode-ai{background:#f7f2ee}
+body.mode-ai .app{display:block!important;max-width:560px;margin:0 auto;padding:12px 14px 40px}
+body.mode-ai .sheet{position:static!important;max-height:none!important;height:auto!important;transform:none!important;box-shadow:none;border:0;background:transparent;border-radius:0}
+body.mode-ai .tab-body{overflow:visible!important;max-height:none!important;padding:0}
+.ai-intro h2{margin:4px 0 4px;font-family:"Playfair Display",Georgia,serif;font-size:22px}
+.ai-intro p{margin:0;color:#7a6a62;font-size:13px}
+.ai-type{position:absolute;left:6px;right:6px;bottom:6px;font:inherit;font-size:12px;padding:5px 6px;border-radius:9px;border:1px solid #e5ddd5;background:rgba(255,255,255,.95)}
